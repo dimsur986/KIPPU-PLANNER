@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
+
+  <!-- Favicon #03 Notched K-Mark (Tab Browser & Shortcut) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%231E2321'/%3E%3Cg fill='%23F3F4F1'%3E%3Cpath d='M30,26 H46 V94 H30 V68 A8,8 0 0,0 30,52 Z'/%3E%3Cpolygon points='48,58 76,26 95,26 63,60'/%3E%3Cpolygon points='48,62 63,60 95,94 76,94'/%3E%3C/g%3E%3Ccircle cx='96' cy='24' r='6' fill='%23D65A31'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#1E2321" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            basalt: '#1E2321',
+            moss: '#2F483E',
+            ember: '#D65A31',
+            slateMist: '#7E8C85',
+            paper: '#F3F4F1',
+            mint: '#5C9B82',
+            amberSun: '#E09F3E',
+            darkBg: '#121514',
+            darkCard: '#1A1E1C',
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    button, select, input:not([type="hidden"]) { min-height: 44px; }
+    button { min-width: 44px; }
+    :focus-visible { outline: 3px solid #D65A31; outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: none; }
+    .safe-pb { padding-bottom: calc(env(safe-area-inset-bottom) + 5rem); }
+    /* Cegah teks bergeser pada hasil html2canvas akibat preflight Tailwind */
+    body > div:last-child img { display: inline-block; }
+    .ticket-notch { position: absolute; top: -12px; width: 24px; height: 24px; border-radius: 9999px; }
+    @keyframes stamp { 0% { transform: scale(2.4) rotate(-18deg); opacity: 0; } 60% { transform: scale(.9) rotate(-6deg); opacity: 1; } 100% { transform: none; } }
+    .stamp { display: inline-block; animation: stamp .5s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .stamp { animation: none; } }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <script type="module" crossorigin src="./assets/index-RnYl-Q25.js"></script>
+</head>
+<body class="bg-paper text-basalt dark:bg-darkBg dark:text-paper font-sans antialiased transition-colors duration-200">
+
+  <!-- App Container (Mobile-First Centered) -->
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative shadow-sm bg-paper dark:bg-darkBg">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-paper/90 dark:bg-darkBg/90 backdrop-blur-md border-b border-[#D5DDD8] dark:border-white/10 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <!-- Secondary Icon #03 Notched K-Mark -->
+        <svg viewBox="0 0 120 120" class="w-8 h-8 shrink-0" aria-label="KIPPU">
+          <rect x="0" y="0" width="120" height="120" rx="26" class="fill-basalt dark:fill-paper"/>
+          <g class="fill-paper dark:fill-basalt">
+            <path d="M30,26 H46 V94 H30 V68 A8,8 0 0,0 30,52 Z"/>
+            <polygon points="48,58 76,26 95,26 63,60"/>
+            <polygon points="48,62 63,60 95,94 76,94"/>
+          </g>
+          <circle cx="96" cy="24" r="6" fill="#D65A31"/>
+        </svg>
+        <div>
+          <h1 class="font-display font-bold text-base leading-tight tracking-tight">KIPPU Planner</h1>
+          <p id="header-subtitle" class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Base Weight Utility</p>
+        </div>
+      </div>
+
+      <button id="theme-toggle" class="w-9 h-9 rounded-full border border-[#D5DDD8] dark:border-white/15 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5" title="Ganti Tema">
+        <span id="theme-icon" class="text-sm">☾</span>
+      </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 pt-4 safe-pb space-y-4">
+
+      <!-- VIEW: TRIPS -->
+      <section id="view-trips" class="space-y-4">
+        <div class="flex items-end justify-between">
+          <div>
+            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Rencana Perjalanan</p>
+            <h2 class="font-display font-bold text-xl">Trips</h2>
+          </div>
+          <button onclick="openTripModal()" class="bg-ember text-white font-medium text-xs px-3.5 py-2 rounded-lg active:scale-95 transition">
+            + Trip Baru
+          </button>
+        </div>
+        <div id="trips-list" class="space-y-3"></div>
+      </section>
+
+      <!-- VIEW: PACK (CALCULATOR) -->
+      <section id="view-pack" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Kalkulator Berat</p>
+            <select id="active-trip-select" onchange="setActiveTrip(this.value)" class="font-display font-bold text-lg bg-transparent border-none outline-none focus:ring-0 p-0 max-w-[230px] truncate cursor-pointer"></select>
+          </div>
+          <button onclick="shareActiveTrip()" class="font-mono text-[11px] border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 shrink-0">
+            Share ↗
+          </button>
+        </div>
+
+        <!-- Weight Summary Card -->
+        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Base Weight</p>
+              <div class="flex items-baseline gap-2">
+                <span id="stat-base-weight" class="font-mono font-semibold text-2xl tabular-nums">0 g</span>
+                <span id="stat-ul-badge" class="hidden font-mono text-[10px] bg-mint/15 text-mint px-1.5 py-0.5 rounded uppercase">≤5 kg ✓</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Total Pack</p>
+              <span id="stat-total-weight" class="font-mono font-medium text-base tabular-nums text-slateMist">0 g</span>
+              <p class="font-mono text-[10px] text-slateMist">Skin-Out <span id="stat-skin">0 g</span></p>
+            </div>
+          </div>
+
+          <!-- Horizontal Stacked Bar -->
+          <div class="w-full h-3 bg-paper dark:bg-darkBg rounded-full overflow-hidden flex">
+            <div id="bar-base" class="h-full bg-moss transition-all duration-300" style="width: 0%"></div>
+            <div id="bar-worn" class="h-full bg-slateMist transition-all duration-300" style="width: 0%"></div>
+            <div id="bar-consumable" class="h-full bg-amberSun transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-[10px] tabular-nums">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-moss shrink-0"></span>
+              <div>
+                <div class="text-slateMist uppercase">Base</div>
+                <div id="legend-base" class="font-medium">0 g</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-slateMist shrink-0"></span>
+              <div>
+                <div class="text-slateMist uppercase">Worn</div>
+                <div id="legend-worn" class="font-medium">0 g</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amberSun shrink-0"></span>
+              <div>
+                <div class="text-slateMist uppercase">Consumable</div>
+                <div id="legend-consumable" class="font-medium">0 g</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target, progres packing, barang terberat -->
+        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <label for="target-input" class="font-mono text-[10px] text-slateMist uppercase">Target Base (<span id="target-unit">kg</span>)</label>
+            <input id="target-input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 py-1 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-right" />
+          </div>
+          <p id="target-status" class="font-mono"></p>
+          <progress id="target-bar" max="100" value="0" class="w-full h-2 accent-moss" aria-label="Base dibanding target"></progress>
+          <p id="preview-note" class="font-mono text-amberSun hidden"></p>
+          <div>
+            <p id="pack-progress-text" class="font-mono mb-1"></p>
+            <div class="h-2 rounded-full overflow-hidden bg-paper dark:bg-darkBg"><div id="pack-progress" class="h-full bg-mint transition-all duration-300" style="width:0%"></div></div>
+          </div>
+          <div>
+            <p class="font-mono text-[10px] text-slateMist uppercase mb-1">3 Terberat (Base)</p>
+            <ol id="top-heavy" class="space-y-1"></ol>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4">
+          <h3 class="font-display font-bold text-sm mb-2">Base per kategori</h3>
+          <div id="donut"></div>
+        </div>
+
+        <!-- Checklist Header -->
+        <div class="flex items-center justify-between pt-1">
+          <h3 class="font-mono text-xs uppercase tracking-wider text-slateMist">Checklist Isi Tas</h3>
+          <button onclick="switchTab('locker')" class="font-mono text-xs text-ember font-medium">+ Tambah dari Locker</button>
+        </div>
+
+        <div id="pack-items-list" class="space-y-2"></div>
+      </section>
+
+      <!-- VIEW: LOCKER (INVENTORY) -->
+      <section id="view-locker" class="hidden space-y-4">
+        <div class="flex items-end justify-between">
+          <div>
+            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Database Pribadi</p>
+            <h2 class="font-display font-bold text-xl">Locker</h2>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="simulateQrScan()" class="border border-[#D5DDD8] dark:border-white/15 font-mono text-[11px] px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5" title="Simulasi Scan QR KIPPU">
+              Scan QR
+            </button>
+            <button onclick="openGearModal()" class="bg-basalt dark:bg-paper text-paper dark:text-basalt font-medium text-xs px-3 py-2 rounded-lg active:scale-95 transition">
+              + Gear
+            </button>
+          </div>
+        </div>
+
+        <p class="text-xs text-slateMist">Masukkan barang dari merek apa pun. Ketuk tombol <span class="font-mono text-basalt dark:text-paper">+ Trip</span> untuk memasukkannya ke kalkulator aktif.</p>
+
+        <div id="locker-list" class="space-y-2"></div>
+      </section>
+
+      <!-- VIEW: PROFILE (SETTINGS) -->
+      <section id="view-profile" class="hidden space-y-4">
+        <div>
+          <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Preferensi</p>
+          <h2 class="font-display font-bold text-xl">Profile</h2>
+        </div>
+
+        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl divide-y divide-[#D5DDD8] dark:divide-white/10">
+          <div class="p-4 flex items-center justify-between">
+            <div>
+              <p class="font-medium text-sm">Satuan Berat</p>
+              <p class="text-xs text-slateMist">Metric (g / kg) atau Imperial (oz / lb)</p>
+            </div>
+            <button id="unit-toggle" onclick="toggleUnit()" class="font-mono text-xs bg-paper dark:bg-darkBg border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">
+              g / kg
+            </button>
+          </div>
+          <div class="p-4 flex items-center justify-between">
+            <div>
+              <p class="font-medium text-sm">Backup Data</p>
+              <p class="text-xs text-slateMist">Export atau pulihkan data (JSON)</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="exportData()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Export</button>
+              <button onclick="document.getElementById('import-file').click()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Import</button>
+              <input id="import-file" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
+            </div>
+          </div>
+          <div class="p-4 flex items-center justify-between">
+            <div>
+              <p class="font-medium text-sm text-ember">Reset Data Demo</p>
+              <p class="text-xs text-slateMist">Kembalikan daftar gear & trip contoh</p>
+            </div>
+            <button onclick="resetDemoData()" class="font-mono text-xs text-ember border border-ember/40 px-3 py-1.5 rounded-lg">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="cloud-card" class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-2 text-sm"><p class="font-medium">Akun</p><p class="text-xs">Mode tamu. Data hanya di perangkat ini.</p></div>
+
+        <!-- Brand Signature Footer (#06 Single Notch Wordmark) -->
+        <div class="pt-6 flex flex-col items-center gap-2 text-center">
+          <svg viewBox="0 0 320 100" class="w-28 h-auto" role="img" aria-label="KIPPU Primary Logo">
+            <path d="M0,0 H320 V40 A10,10 0 0,0 320,60 V100 H0 V60 A10,10 0 0,0 0,40 Z"
+                  class="fill-basalt dark:fill-paper"/>
+            <text x="160" y="61"
+                  class="fill-paper dark:fill-basalt font-display"
+                  font-size="40"
+                  font-weight="700"
+                  letter-spacing="10"
+                  text-anchor="middle">KIPPU</text>
+            <circle cx="298" cy="20" r="3.5" fill="#D65A31"/>
+          </svg>
+          <p class="font-mono text-[10px] text-slateMist tracking-widest uppercase">Light by Design.</p>
+          <p class="text-[11px] text-slateMist">Offline-first MVP • Data tersimpan di browser (localStorage)</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation (4 Tabs, Thumb-Zone) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30">
+      <div class="max-w-md mx-auto bg-paper/95 dark:bg-darkBg/95 backdrop-blur-md border-t border-[#D5DDD8] dark:border-white/10 grid grid-cols-4 h-16 px-2">
+        <button data-tab="trips" onclick="switchTab('trips')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-ember">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          <span class="font-mono text-[10px]">Trips</span>
+        </button>
+        <button data-tab="pack" onclick="switchTab('pack')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+          <span class="font-mono text-[10px]">Pack</span>
+        </button>
+        <button data-tab="locker" onclick="switchTab('locker')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span class="font-mono text-[10px]">Locker</span>
+        </button>
+        <button data-tab="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span class="font-mono text-[10px]">Profile</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-basalt dark:bg-paper text-paper dark:text-basalt font-mono text-xs px-4 py-2 rounded-lg shadow-lg"></div>
+
+    <!-- Modal: Ticket Share Card -->
+    <div id="modal-share" class="fixed inset-0 z-40 hidden bg-black/60 flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md max-h-[94vh] flex flex-col bg-paper dark:bg-darkBg rounded-t-2xl sm:rounded-2xl overflow-hidden">
+        <div class="overflow-y-auto"><div id="ticket-capture" class="p-4 bg-paper dark:bg-darkBg"></div></div>
+        <div class="grid grid-cols-3 gap-2 p-3 border-t border-[#D5DDD8] dark:border-white/10 font-medium text-xs">
+          <button id="btn-png" onclick="downloadTicket()" class="bg-ember text-white py-3 rounded-lg">Unduh PNG</button>
+          <button onclick="copyTicketText()" class="border border-[#D5DDD8] dark:border-white/15 py-3 rounded-lg">Salin Teks</button>
+          <button onclick="closeModals()" class="border border-[#D5DDD8] dark:border-white/15 py-3 rounded-lg">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Add / Edit Gear -->
+    <div id="modal-gear" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md bg-white dark:bg-darkCard rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="gear-modal-title" class="font-display font-bold text-lg">Tambah Gear ke Locker</h3>
+          <button onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
+        </div>
+        <form onsubmit="saveGear(event)" class="space-y-3">
+          <input type="hidden" id="gear-edit-id" />
+          <div>
+            <label class="font-mono text-[10px] uppercase text-slateMist">Nama Barang</label>
+            <input id="gear-name" required placeholder="Mis. Rain Jacket" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-mono text-[10px] uppercase text-slateMist">Berat (gram)</label>
+              <input id="gear-weight" type="number" min="1" required placeholder="240" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-sm" />
+            </div>
+            <div>
+              <label class="font-mono text-[10px] uppercase text-slateMist">Tipe Beban</label>
+              <select id="gear-type" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
+                <option value="base">Base Weight</option>
+                <option value="worn">Worn Weight</option>
+                <option value="consumable">Consumable</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-mono text-[10px] uppercase text-slateMist">Kategori</label>
+            <select id="gear-cat" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
+              <option>Packs</option>
+              <option>Shelters</option>
+              <option>Sleep</option>
+              <option>Apparel</option>
+              <option>Kitchen & Water</option>
+              <option>Essentials</option>
+            </select>
+          </div>
+          <button id="gear-submit" type="submit" class="w-full bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Simpan ke Locker</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Add Trip -->
+    <div id="modal-trip" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md bg-white dark:bg-darkCard rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="trip-modal-title" class="font-display font-bold text-lg">Buat Trip Baru</h3>
+          <button onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
+        </div>
+        <form onsubmit="saveTrip(event)" class="space-y-3">
+          <div>
+            <label class="font-mono text-[10px] uppercase text-slateMist">Nama Perjalanan</label>
+            <input id="trip-name" required placeholder="Mis. Gunung Arjuno 2D1N" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
+          </div>
+          <div>
+            <label class="font-mono text-[10px] uppercase text-slateMist">Durasi / Catatan</label>
+            <input id="trip-meta" placeholder="Mis. Tropical • Musim Hujan" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
+          </div>
+          <input type="hidden" id="trip-edit-id" />
+          <button id="trip-submit" type="submit" class="w-full min-h-[44px] bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Buat Trip</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kippu_planner_mvp_v1';
+
+    const DEFAULT_STATE = {
+      unit: 'metric',
+      dark: false,
+      activeTripId: 't1',
+      gear: [
+        { id: 'g1', name: 'KIPPU Hop 25 (Demo Spec)', weight: 385, type: 'base', category: 'Packs' },
+        { id: 'g2', name: 'Wind Shell Jacket', weight: 115, type: 'base', category: 'Apparel' },
+        { id: 'g3', name: 'Headlamp + Battery', weight: 65, type: 'base', category: 'Essentials' },
+        { id: 'g4', name: 'First Aid Mini Kit', weight: 90, type: 'base', category: 'Essentials' },
+        { id: 'g5', name: 'Trail Running Shoes', weight: 560, type: 'worn', category: 'Apparel' },
+        { id: 'g6', name: 'Air Minum (1.5 L)', weight: 1500, type: 'consumable', category: 'Kitchen & Water' },
+        { id: 'g7', name: 'Snack & Trail Mix', weight: 320, type: 'consumable', category: 'Kitchen & Water' },
+      ],
+      trips: [
+        { id: 't1', name: 'Day Hike Ringkas', meta: '1 Hari • Tropis Ringan', items: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'] },
+        { id: 't2', name: 'Fastpacking Akhir Pekan', meta: '2D1N • Simulasi', items: ['g1', 'g2', 'g3', 'g5'] },
+      ]
+    };
+
+    const TYPES = ['base', 'worn', 'consumable'];
+    const safeId = v => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // Migrasi data lama (items: ['g1']) ke [{ id, qty }] sekaligus membersihkan data tidak valid
+    function normalizeState(raw) {
+      const isObj = v => v && typeof v === 'object';
+      const gear = (Array.isArray(raw?.gear) ? raw.gear : []).filter(g => isObj(g) && g.id).map(g => ({
+        id: safeId(g.id),
+        name: String(g.name || 'Tanpa nama'),
+        weight: Math.max(0, Math.round(Number(g.weight) || 0)),
+        type: TYPES.includes(g.type) ? g.type : 'base',
+        category: String(g.category || 'Essentials')
+      }));
+      const known = new Set(gear.map(g => g.id));
+      const trips = (Array.isArray(raw?.trips) ? raw.trips : []).filter(isObj).map((t, n) => {
+        const items = new Map();
+        const packed = new Set(), override = new Map();
+        (Array.isArray(t.items) ? t.items : []).forEach(it => {
+          if (isObj(it) && it.packed) packed.add(safeId(it.id));
+          if (isObj(it) && TYPES.includes(it.typeOverride)) override.set(safeId(it.id), it.typeOverride);
+          const id = safeId(isObj(it) ? it.id : it);
+          const qty = isObj(it) ? Math.floor(Number(it.qty ?? 1)) : 1;
+          if (known.has(id) && qty >= 1) items.set(id, Math.min(99, (items.get(id) || 0) + qty));
+        });
+        return {
+          id: safeId(t.id || `t_${n}`),
+          name: String(t.name || 'Trip'),
+          meta: String(t.meta || 'Rencana'),
+          targetBase: Math.max(0, Math.round(Number(t.targetBase) || 0)),
+          items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null }))
+        };
+      });
+      const active = safeId(raw?.activeTripId);
+      return {
+        schemaVersion: 2,
+        unit: raw?.unit === 'imperial' ? 'imperial' : 'metric',
+        dark: !!raw?.dark,
+        activeTripId: trips.some(t => t.id === active) ? active : (trips[0]?.id || ''),
+        gear, trips
+      };
+    }
+
+    let readOnly = false;
+    // Salin data mentah sebelum diubah. Cadangan yang sudah ada tidak ditimpa.
+    function backup(suffix, raw) {
+      try {
+        const key = `${STORAGE_KEY}_${suffix}`;
+        if (raw && !localStorage.getItem(key)) localStorage.setItem(key, raw);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function validate(d) {
+      const obj = v => v && typeof v === 'object';
+      if (!obj(d) || !Array.isArray(d.gear) || !Array.isArray(d.trips)) throw new Error('gear/trips bukan array');
+      if (d.schemaVersion > 2) throw new Error('versi data lebih baru');
+      if (!d.gear.every(g => obj(g) && g.id && g.name && Number.isFinite(Number(g.weight)) && Number(g.weight) >= 0)) throw new Error('gear tidak valid');
+      if (!d.trips.every(t => obj(t) && Array.isArray(t.items))) throw new Error('trip tidak valid');
+      return d;
+    }
+
+    function loadState() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.schemaVersion > 2) readOnly = true;
+          else if (saved.schemaVersion !== 2) readOnly = !backup('backup_v1', raw);
+          try { validate(saved); } catch (e) { if (!backup(`rusak_${Date.now()}`, raw)) readOnly = true; }
+          return normalizeState(saved);
+        }
+      } catch (e) {
+        console.warn('Data tersimpan tidak terbaca:', e);
+        if (!backup(`rusak_${Date.now()}`, raw)) readOnly = true;
+      }
+      return normalizeState(DEFAULT_STATE);
+    }
+
+    let state = loadState();
+
+    function persist() {
+      if (readOnly) return showToast('Perubahan tidak disimpan agar data lama tetap aman.');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Gagal menyimpan: penyimpanan browser tidak tersedia.'); }
+    }
+
+    const activeTrip = () => state.trips.find(t => t.id === state.activeTripId) || state.trips[0];
+    const tripLines = trip => trip.items.map(i => ({ g: state.gear.find(g => g.id === i.id), qty: i.qty, packed: i.packed, typeOverride: i.typeOverride })).filter(l => l.g)
+      .map(l => ({ ...l, g: { ...l.g, type: l.typeOverride || l.g.type } }));
+    const pct = (part, total) => total ? (part / total) * 100 : 0;
+
+    function formatWeight(grams) {
+      if (state.unit === 'imperial') {
+        const oz = grams * 0.035274;
+        return oz >= 16 ? `${(oz / 16).toFixed(2)} lb` : `${oz.toFixed(1)} oz`;
+      }
+      return grams >= 1000 ? `${(grams / 1000).toFixed(2)} kg` : `${grams} g`;
+    }
+
+    function showToast(msg, undo) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      if (undo) {
+        const b = document.createElement('button');
+        b.textContent = 'Urungkan';
+        b.className = 'ml-3 font-bold text-ember underline';
+        b.onclick = () => { t.classList.add('hidden'); undo(); persist(); render(); };
+        t.appendChild(b);
+      }
+      t.classList.remove('hidden');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => t.classList.add('hidden'), undo ? 5000 : 2200);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('theme-icon').textContent = state.dark ? '☀' : '☾';
+      document.getElementById('unit-toggle').textContent = state.unit === 'metric' ? 'g / kg' : 'oz / lb';
+    }
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      state.dark = !state.dark;
+      applyTheme();
+      persist();
+    });
+
+    function switchTab(tab) {
+      ['trips', 'pack', 'locker', 'profile'].forEach(id => {
+        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-ember', active);
+        btn.classList.toggle('text-slateMist', !active);
+      });
+      render();
+    }
+
+    function getTripStats(trip) {
+      const s = { base: 0, worn: 0, consumable: 0, total: 0, skinOut: 0, count: 0 };
+      tripLines(trip).forEach(({ g, qty }) => {
+        s[g.type] += g.weight * qty;
+        s.skinOut += g.weight * qty;
+        if (g.type !== 'worn') s.total += g.weight * qty;
+        s.count += qty;
+      });
+      return s;
+    }
+
+    function renderTrips() {
+      const el = document.getElementById('trips-list');
+      if (!state.trips.length) {
+        el.innerHTML = '<p class="text-xs text-slateMist text-center p-6">Belum ada trip. Ketuk "+ Trip Baru".</p>';
+        return;
+      }
+      el.innerHTML = state.trips.map(t => {
+        const s = getTripStats(t);
+        const isActive = t.id === state.activeTripId;
+        return `
+          <div onclick="state.activeTripId='${t.id}'; persist(); switchTab('pack')" class="cursor-pointer bg-white dark:bg-darkCard border ${isActive ? 'border-ember' : 'border-[#D5DDD8] dark:border-white/10'} rounded-xl p-4 space-y-2 transition hover:border-ember/60">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-base">${esc(t.name)}</h3>
+                <p class="font-mono text-[10px] text-slateMist">${esc(t.meta)} • ${s.count} item</p>
+              </div>
+              <div class="text-right">
+                <div class="font-mono font-semibold text-sm tabular-nums">${formatWeight(s.base)}</div>
+                <div class="font-mono text-[10px] text-slateMist">BASE</div>
+              </div>
+            </div>
+            <div class="w-full h-1.5 bg-paper dark:bg-darkBg rounded-full overflow-hidden flex">
+              <div class="h-full bg-moss" style="width:${pct(s.base, s.skinOut)}%"></div>
+              <div class="h-full bg-slateMist" style="width:${pct(s.worn, s.skinOut)}%"></div>
+              <div class="h-full bg-amberSun" style="width:${pct(s.consumable, s.skinOut)}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs" onclick="event.stopPropagation()">
+              ${[['openTripModal', 'Edit'], ['duplicateTrip', 'Duplikat'], ['deleteTrip', 'Hapus']].map(([fn, label]) => `<button onclick="${fn}('${t.id}')" aria-label="${label} ${esc(t.name)}" class="min-h-[44px] rounded-lg border border-[#D5DDD8] dark:border-white/15">${label}</button>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const excluded = new Set(); // simulasi "coba tanpa", tidak disimpan
+    const exKey = (trip, id) => `${trip.id}:${id}`;
+    const gramsPerUnit = () => state.unit === 'imperial' ? 453.592 : 1000;
+    const buzz = pattern => navigator.vibrate?.(pattern);
+    let lastBase = 0, lastLight = {}, frame;
+
+    function animateBase(to) {
+      const el = document.getElementById('stat-base-weight'), from = lastBase, start = performance.now();
+      lastBase = to;
+      cancelAnimationFrame(frame);
+      el.textContent = formatWeight(to);
+      if (from === to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const tick = now => {
+        const p = Math.min(1, Math.max(0, (now - start) / 350));
+        el.textContent = formatWeight(Math.round(from + (to - from) * p));
+        if (p < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+
+    function renderExtras(trip, base, real, savedTotal = 0) {
+      const target = trip?.targetBase || 0, input = document.getElementById('target-input');
+      input.disabled = !trip;
+      input.value = target ? +(target / gramsPerUnit()).toFixed(2) : '';
+      document.getElementById('target-unit').textContent = state.unit === 'imperial' ? 'lb' : 'kg';
+      const status = document.getElementById('target-status');
+      const empty = !trip?.items.length;
+      const bar = document.getElementById('target-bar');
+      bar.classList.toggle('hidden', empty || !target);
+      bar.value = target ? Math.min(100, base / target * 100) : 0;
+      status.textContent = empty ? 'Trip masih kosong.' : !target ? 'Belum ada target.' : base <= target ? `✓ Target tercapai, sisa ${formatWeight(target - base)}` : `Lewat ${formatWeight(base - target)}`;
+      status.className = `font-mono ${empty || !target ? 'text-slateMist' : base <= target ? 'text-mint' : 'text-ember'}`;
+
+      const note = document.getElementById('preview-note');
+      const simulating = !!trip && trip.items.some(i => excluded.has(exKey(trip, i.id)));
+      note.classList.toggle('hidden', !simulating);
+      note.innerHTML = `Simulasi: Base −${formatWeight(real - base)}, Total Pack −${formatWeight(savedTotal)}. <button onclick="resetSimulation()" class="underline min-h-[44px]">Reset simulasi</button>`;
+
+      const lines = trip ? tripLines(trip) : [];
+      const total = lines.reduce((n, l) => n + l.qty, 0);
+      const done = lines.reduce((n, l) => n + (l.packed ? l.qty : 0), 0);
+      document.getElementById('pack-progress-text').textContent = total && done === total ? `Siap berangkat! ${done}/${total} ✓` : `${done}/${total} sudah masuk tas`;
+      document.getElementById('pack-progress').style.width = `${pct(done, total)}%`;
+
+      document.getElementById('top-heavy').innerHTML = lines.filter(l => l.g.type === 'base')
+        .sort((a, b) => b.g.weight * b.qty - a.g.weight * a.qty).slice(0, 3)
+        .map(({ g, qty }, i) => `<li class="flex justify-between gap-3"><span class="truncate">${i + 1}. ${esc(g.name)}</span><span class="font-mono shrink-0">${formatWeight(g.weight * qty)}</span></li>`).join('') || '<li class="text-slateMist">Belum ada barang base.</li>';
+    }
+
+    function setTarget(value) {
+      const trip = activeTrip();
+      if (!trip) return;
+      trip.targetBase = Math.max(0, Math.round((Number(value) || 0) * gramsPerUnit()));
+      persist();
+      render();
+    }
+
+    function setType(gearId, type) {
+      const item = activeTrip()?.items.find(i => i.id === gearId);
+      if (!item || !TYPES.includes(type)) return;
+      item.typeOverride = type === state.gear.find(g => g.id === gearId).type ? null : type;
+      persist();
+      render();
+    }
+
+    function resetSimulation() {
+      excluded.clear();
+      render();
+    }
+
+    function togglePacked(gearId) {
+      const trip = activeTrip(), item = trip?.items.find(i => i.id === gearId);
+      if (!item) return;
+      item.packed = !item.packed;
+      buzz(trip.items.every(i => i.packed) ? [40, 60, 80] : 20);
+      persist();
+      render();
+    }
+
+    function toggleExcluded(gearId) {
+      const key = exKey(activeTrip(), gearId);
+      if (!excluded.delete(key)) excluded.add(key);
+      buzz(20);
+      render();
+    }
+
+    let catFilter = null;
+    const CAT_COLORS = ['#2F483E', '#D65A31', '#E09F3E', '#5C9B82', '#7E8C85', '#8A5A44', '#4A6D8C'];
+
+    function filterCategory(i) {
+      const name = renderDonut.names[i];
+      catFilter = catFilter === name ? null : name;
+      render();
+    }
+
+    function renderDonut(trip) {
+      const el = document.getElementById('donut'), sums = new Map();
+      (trip ? tripLines(trip) : []).filter(l => l.g.type === 'base' && !excluded.has(exKey(trip, l.g.id)))
+        .forEach(({ g, qty }) => sums.set(g.category, (sums.get(g.category) || 0) + g.weight * qty));
+      const rows = [...sums].filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+      const total = rows.reduce((n, r) => n + r[1], 0);
+      renderDonut.names = rows.map(r => r[0]);
+      if (!sums.has(catFilter)) catFilter = null;
+      if (!total) {
+        el.innerHTML = '<p class="text-xs text-slateMist">Belum ada barang base.</p><button onclick="switchTab(\'locker\')" class="min-h-[44px] underline text-xs">Buka Locker</button>';
+        return;
+      }
+      let offset = 0;
+      const arcs = rows.map(([name, w], i) => {
+        const p = w / total * 100, dim = catFilter && catFilter !== name;
+        const arc = `<circle cx="21" cy="21" r="15.915" fill="none" stroke="${CAT_COLORS[i % CAT_COLORS.length]}" stroke-width="${catFilter === name ? 8 : 6}" opacity="${dim ? 0.3 : 1}" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${25 - offset}" onclick="filterCategory(${i})" class="cursor-pointer"/>`;
+        offset += p;
+        return arc;
+      }).join('');
+      el.innerHTML = `<svg viewBox="0 0 42 42" class="w-44 mx-auto" aria-hidden="true">${arcs}<text x="21" y="22.5" text-anchor="middle" font-size="4.5" fill="currentColor" class="font-mono">${formatWeight(total)}</text></svg>
+        <div class="mt-2 space-y-1">${rows.map(([name, w], i) => `<button onclick="filterCategory(${i})" aria-pressed="${catFilter === name}" class="w-full min-h-[44px] flex items-center gap-2 px-2 rounded-lg border text-xs ${catFilter === name ? 'border-ember font-bold' : 'border-transparent'}">
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${CAT_COLORS[i % CAT_COLORS.length]}"></span>
+          <span class="flex-1 text-left">${catFilter === name ? '✓ ' : ''}${esc(name)}</span><span class="font-mono">${formatWeight(w)} (${Math.round(w / total * 100)}%)</span></button>`).join('')}</div>`;
+    }
+
+    function renderPack() {
+      const sel = document.getElementById('active-trip-select');
+      sel.innerHTML = state.trips.map(t => `<option value="${t.id}" ${t.id === state.activeTripId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+
+      const trip = activeTrip();
+      if (!trip) {
+        ['stat-base-weight', 'stat-total-weight', 'stat-skin', 'legend-base', 'legend-worn', 'legend-consumable'].forEach(id => document.getElementById(id).textContent = formatWeight(0));
+        ['bar-base', 'bar-worn', 'bar-consumable'].forEach(id => document.getElementById(id).style.width = '0%');
+        document.getElementById('stat-ul-badge').classList.add('hidden');
+        renderExtras(null, 0, 0);
+        renderDonut(null);
+        document.getElementById('pack-items-list').innerHTML = '<p class="text-xs text-slateMist text-center p-4">Belum ada trip. Buat trip di tab Trips.</p>';
+        return;
+      }
+      const real = getTripStats(trip);
+      const s = getTripStats({ ...trip, items: trip.items.filter(i => !excluded.has(exKey(trip, i.id))) });
+
+      animateBase(s.base);
+      renderDonut(trip);
+      renderExtras(trip, s.base, real.base, real.total - s.total);
+      document.getElementById('stat-total-weight').textContent = formatWeight(s.total);
+      document.getElementById('legend-base').textContent = formatWeight(s.base);
+      document.getElementById('stat-skin').textContent = formatWeight(s.skinOut);
+      document.getElementById('legend-worn').textContent = formatWeight(s.worn);
+      document.getElementById('legend-consumable').textContent = formatWeight(s.consumable);
+
+      const badge = document.getElementById('stat-ul-badge'), light = s.base > 0 && s.base <= 5000;
+      badge.classList.toggle('hidden', !light);
+      if (light && lastLight[trip.id] === false) {
+        badge.classList.remove('stamp');
+        void badge.offsetWidth;
+        badge.classList.add('stamp');
+        buzz(60);
+      }
+      lastLight[trip.id] = light;
+      document.getElementById('bar-base').style.width = `${pct(s.base, s.skinOut)}%`;
+      document.getElementById('bar-worn').style.width = `${pct(s.worn, s.skinOut)}%`;
+      document.getElementById('bar-consumable').style.width = `${pct(s.consumable, s.skinOut)}%`;
+
+      const list = document.getElementById('pack-items-list');
+      if (trip.items.length === 0) {
+        list.innerHTML = `<div class="border border-dashed border-[#D5DDD8] dark:border-white/15 rounded-xl p-6 text-center text-xs text-slateMist">Tasmu masih kosong (dan sangat ringan!). Tambah barang dari Locker atau scan QR KIPPU.</div>`;
+        return;
+      }
+
+      const typeDot = { base: 'bg-moss', worn: 'bg-slateMist', consumable: 'bg-amberSun' };
+      const step = 'w-9 h-9 flex items-center justify-center text-base active:bg-black/10 dark:active:bg-white/10';
+      list.innerHTML = tripLines(trip).filter(l => !catFilter || l.g.category === catFilter).map(({ g, qty, packed }) => {
+          const off = excluded.has(exKey(trip, g.id));
+          return `
+          <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 space-y-2 ${off ? 'opacity-50' : ''}">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" ${packed ? 'checked' : ''} onchange="togglePacked('${g.id}')" class="w-5 h-5 shrink-0 accent-mint" aria-label="Sudah dikemas" />
+              <span class="w-2 h-2 mt-1.5 rounded-full ${typeDot[g.type]} shrink-0"></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium truncate">${esc(g.name)}</p>
+                <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${esc(g.category)} • ${g.type} • ${formatWeight(g.weight)}/pcs</p>
+              </div>
+              <button onclick="removeFromTrip('${g.id}')" class="text-slateMist hover:text-ember text-lg leading-none px-1" title="Keluarkan dari trip">&times;</button>
+            </div>
+            <label class="flex items-center gap-2 text-xs">Dibawa sebagai
+              <select onchange="setType('${g.id}', this.value)" class="min-h-[44px] rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard px-2">
+                ${TYPES.map(t => `<option value="${t}" ${t === g.type ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </label>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center border border-[#D5DDD8] dark:border-white/15 rounded-lg overflow-hidden font-mono">
+                <button onclick="changeQty('${g.id}', -1)" class="${step}" aria-label="Kurangi">−</button>
+                <span class="w-8 text-center text-sm tabular-nums">${qty}</span>
+                <button onclick="changeQty('${g.id}', 1)" class="${step}" aria-label="Tambah">+</button>
+              </div>
+              <button onclick="toggleExcluded('${g.id}')" class="font-mono text-[11px] underline text-slateMist">${off ? 'Pakai lagi' : 'Coba tanpa'}</button>
+              <span class="font-mono text-sm tabular-nums font-medium">${formatWeight(g.weight * qty)}</span>
+            </div>
+          </div>`;
+        }).join('');
+    }
+
+    function renderLocker() {
+      const trip = state.trips.find(t => t.id === state.activeTripId);
+      const list = document.getElementById('locker-list');
+      list.innerHTML = state.gear.map(g => {
+        const inTrip = trip && trip.items.some(i => i.id === g.id);
+        return `
+          <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium truncate">${esc(g.name)}</p>
+              <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${esc(g.category)} • ${formatWeight(g.weight)} • ${g.type}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="toggleGearInTrip('${g.id}')" class="font-mono text-[11px] px-2.5 py-1 rounded-lg border ${inTrip ? 'border-mint text-mint bg-mint/10' : 'border-ember text-ember'}">
+                ${inTrip ? '✓ Di Trip' : '+ Trip'}
+              </button>
+              <button onclick="openGearModal('${g.id}')" class="w-8 h-8 text-slateMist hover:text-ember" title="Edit" aria-label="Edit gear">✎</button>
+              <button onclick="deleteGear('${g.id}')" class="text-slateMist hover:text-ember text-sm px-1" title="Hapus">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      applyTheme();
+      renderTrips();
+      renderPack();
+      renderLocker();
+    }
+
+    function setActiveTrip(id) {
+      state.activeTripId = id;
+      persist();
+      render();
+    }
+
+    function toggleGearInTrip(gearId) {
+      const trip = activeTrip();
+      if (!trip) return showToast('Buat trip terlebih dahulu.');
+      if (trip.items.some(i => i.id === gearId)) return removeFromTrip(gearId);
+      trip.items.push({ id: gearId, qty: 1 });
+      persist();
+      render();
+    }
+
+    function removeFromTrip(gearId) {
+      const trip = activeTrip();
+      if (!trip) return;
+      const at = trip.items.findIndex(i => i.id === gearId);
+      if (at < 0) return;
+      const [item] = trip.items.splice(at, 1);
+      excluded.delete(exKey(trip, gearId));
+      persist();
+      render();
+      showToast('Barang dikeluarkan dari trip.', () => {
+        if (!trip.items.some(i => i.id === gearId)) trip.items.splice(at, 0, item);
+      });
+    }
+
+    function changeQty(gearId, delta) {
+      const item = activeTrip()?.items.find(i => i.id === gearId);
+      if (!item) return;
+      if (item.qty + delta < 1) return removeFromTrip(gearId);
+      item.qty = Math.min(99, item.qty + delta);
+      if (delta > 0) item.packed = false;
+      buzz(10);
+      persist();
+      render();
+    }
+
+    function deleteGear(gearId) {
+      const at = state.gear.findIndex(g => g.id === gearId);
+      if (at < 0) return;
+      const [gear] = state.gear.splice(at, 1);
+      const removed = state.trips.flatMap(t => {
+        const i = t.items.findIndex(x => x.id === gearId);
+        return i < 0 ? [] : [{ t, i, item: t.items.splice(i, 1)[0] }];
+      });
+      persist();
+      render();
+      showToast('Gear dihapus.', () => {
+        state.gear.splice(at, 0, gear);
+        removed.forEach(({ t, i, item }) => t.items.splice(i, 0, item));
+      });
+    }
+
+    function simulateQrScan() {
+      const id = 'qr_' + Date.now();
+      state.gear.unshift({ id, name: 'KIPPU Hop 25 (Batch 01)', weight: 385, type: 'base', category: 'Packs' });
+      const trip = state.trips.find(t => t.id === state.activeTripId);
+      if (trip) trip.items.push({ id, qty: 1 });
+      persist();
+      render();
+      showToast('QR Dipindai: KIPPU Hop 25 (385g) masuk Locker & Trip!');
+    }
+
+    function today() {
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    // Logo #06 versi HTML: lebih akurat di html2canvas daripada <text> di dalam SVG
+    function ticketLogo() {
+      const notch = side => `<span class="absolute w-2.5 h-2.5 rounded-full bg-white dark:bg-darkCard" style="${side}:-5px;top:11px"></span>`;
+      return `<div class="relative w-28 h-8 bg-basalt dark:bg-paper text-paper dark:text-basalt">
+        <div class="font-display font-bold text-sm text-center leading-8" style="letter-spacing:3px">KIPPU</div>
+        ${notch('left')}${notch('right')}
+        <span class="absolute w-1.5 h-1.5 rounded-full bg-ember" style="right:6px;top:4px"></span>
+      </div>`;
+    }
+
+    const perforation = () => `<div class="relative my-4 -mx-5 h-0">
+      <div class="border-t-2 border-dashed border-[#D5DDD8] dark:border-white/20 mx-5"></div>
+      <span class="ticket-notch bg-paper dark:bg-darkBg" style="left:-12px"></span>
+      <span class="ticket-notch bg-paper dark:bg-darkBg" style="right:-12px"></span>
+    </div>`;
+
+    function renderTicket(trip) {
+      const s = getTripStats(trip);
+      const label = 'font-mono text-[10px] text-slateMist uppercase';
+      const parts = [['Base', s.base, 'bg-moss'], ['Worn', s.worn, 'bg-slateMist'], ['Consumable', s.consumable, 'bg-amberSun']];
+      document.getElementById('ticket-capture').innerHTML = `
+        <div class="bg-white dark:bg-darkCard text-basalt dark:text-paper rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            ${ticketLogo()}
+            <div class="text-right ${label}"><div>Boarding Pass</div><div class="tabular-nums">${today()}</div></div>
+          </div>
+          <h3 class="font-display font-bold text-xl mt-4 break-words">${esc(trip.name)}</h3>
+          <p class="text-xs text-slateMist break-words">${esc(trip.meta)}</p>
+          <div class="flex justify-between mt-4">
+            <div>
+              <p class="${label}">Base Weight</p>
+              <p class="font-mono font-semibold text-2xl tabular-nums">${formatWeight(s.base)}</p>
+              ${s.base > 0 && s.base <= 5000 ? '<p class="font-mono text-[10px] text-mint">≤5 KG ✓</p>' : ''}
+            </div>
+            <div class="text-right">
+              <p class="${label}">Total Pack</p>
+              <p class="font-mono font-medium text-lg tabular-nums">${formatWeight(s.total)}</p>
+              <p class="font-mono text-[10px] text-slateMist">Skin-Out ${formatWeight(s.skinOut)}</p>
+            </div>
+          </div>
+          <div class="flex h-3 mt-3 rounded-full overflow-hidden bg-paper dark:bg-darkBg">
+            ${parts.map(([, v, c]) => `<div class="${c}" style="width:${pct(v, s.skinOut)}%"></div>`).join('')}
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-2 font-mono text-[10px] tabular-nums">
+            ${parts.map(([n, v, c]) => `<div><span class="inline-block w-2 h-2 rounded-full ${c}"></span> <span class="text-slateMist uppercase">${n}</span><div>${formatWeight(v)}</div></div>`).join('')}
+          </div>
+          ${perforation()}
+          <p class="${label} mb-2">Isi Tas • ${s.count} item</p>
+          <ul class="space-y-1 text-xs">
+            ${tripLines(trip).map(({ g, qty }) => `<li class="flex justify-between gap-3"><span class="min-w-0 break-words">${qty > 1 ? qty + '× ' : ''}${esc(g.name)}</span><span class="font-mono tabular-nums shrink-0">${formatWeight(g.weight * qty)}</span></li>`).join('') || '<li class="text-slateMist">Tas masih kosong.</li>'}
+          </ul>
+          <div class="border-t border-[#D5DDD8] dark:border-white/10 mt-4 pt-3 text-center font-mono text-[10px] text-slateMist">
+            <p>LIGHT BY DESIGN.</p><p>PACK LIGHT. STAY CURIOUS.</p>
+          </div>
+        </div>`;
+    }
+
+    function shareActiveTrip() {
+      const trip = activeTrip();
+      if (!trip) return showToast('Belum ada trip untuk dibagikan.');
+      renderTicket(trip);
+      if (trip.items.some(i => excluded.has(exKey(trip, i.id)))) showToast('Tiket memakai daftar tersimpan, bukan simulasi.');
+      document.getElementById('modal-share').classList.remove('hidden');
+    }
+
+    async function downloadTicket() {
+      if (!window.html2canvas) return showToast('html2canvas gagal dimuat. Cek koneksi internet.');
+      const trip = activeTrip(), btn = document.getElementById('btn-png');
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+      try {
+        await document.fonts?.ready;
+        const canvas = await html2canvas(document.getElementById('ticket-capture'), { scale: 3, backgroundColor: null });
+        const blob = await new Promise((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('PNG kosong')), 'image/png'));
+        const slug = trip.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'trip';
+        saveBlob(blob, `kippu-ticket-${slug}.png`);
+        showToast('PNG tiket diunduh.');
+      } catch (e) {
+        console.error(e);
+        showToast('Gagal membuat PNG.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unduh PNG';
+      }
+    }
+
+    async function copyTicketText() {
+      const trip = activeTrip(), s = getTripStats(trip);
+      const text = [
+        `KIPPU · BOARDING PASS · ${today()}`,
+        `${trip.name} (${trip.meta})`,
+        '',
+        `Base Weight : ${formatWeight(s.base)}${s.base > 0 && s.base <= 5000 ? ' (≤5 kg ✓)' : ''}`,
+        `Worn        : ${formatWeight(s.worn)}`,
+        `Consumable  : ${formatWeight(s.consumable)}`,
+        `Total Pack  : ${formatWeight(s.total)}`,
+        `Skin-Out    : ${formatWeight(s.skinOut)}`,
+        '',
+        'Isi tas:',
+        ...tripLines(trip).map(({ g, qty }) => `- ${qty > 1 ? qty + '× ' : ''}${g.name}: ${formatWeight(g.weight * qty)}`),
+        '',
+        '#PackLightStayCurious'
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        if (!ok) return showToast('Gagal menyalin teks.');
+      }
+      showToast('Ringkasan trip disalin!');
+    }
+
+    function openGearModal(id) {
+      const g = state.gear.find(x => x.id === id);
+      const cat = document.getElementById('gear-cat');
+      document.querySelector('#modal-gear form').reset();
+      document.getElementById('gear-edit-id').value = g ? g.id : '';
+      document.getElementById('gear-modal-title').textContent = g ? 'Edit Gear' : 'Tambah Gear ke Locker';
+      document.getElementById('gear-submit').textContent = g ? 'Simpan Perubahan' : 'Simpan ke Locker';
+      if (g) {
+        if (![...cat.options].some(o => o.value === g.category)) cat.add(new Option(g.category));
+        document.getElementById('gear-name').value = g.name;
+        document.getElementById('gear-weight').value = g.weight;
+        document.getElementById('gear-type').value = g.type;
+        cat.value = g.category;
+      }
+      document.getElementById('modal-gear').classList.remove('hidden');
+    }
+    function openTripModal(id) {
+      const t = state.trips.find(x => x.id === id), $ = i => document.getElementById(i);
+      document.querySelector('#modal-trip form').reset();
+      $('trip-edit-id').value = t ? t.id : '';
+      $('trip-modal-title').textContent = t ? 'Edit Trip' : 'Buat Trip Baru';
+      $('trip-submit').textContent = t ? 'Simpan Perubahan' : 'Buat Trip';
+      if (t) { $('trip-name').value = t.name; $('trip-meta').value = t.meta; }
+      $('modal-trip').classList.remove('hidden');
+    }
+
+    function duplicateTrip(id) {
+      const at = state.trips.findIndex(t => t.id === id);
+      if (at < 0) return;
+      const src = state.trips[at], previous = state.activeTripId;
+      const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', items: src.items.map(i => ({ ...i, packed: false })) };
+      state.trips.splice(at + 1, 0, copy);
+      persist();
+      render();
+      showToast('Trip diduplikasi.', () => {
+        state.trips = state.trips.filter(t => t !== copy);
+        state.activeTripId = previous;
+      });
+    }
+
+    function deleteTrip(id) {
+      const at = state.trips.findIndex(t => t.id === id);
+      if (at < 0) return;
+      const previous = state.activeTripId;
+      const [trip] = state.trips.splice(at, 1);
+      if (previous === id) state.activeTripId = state.trips[0]?.id || '';
+      persist();
+      render();
+      showToast('Trip dihapus.', () => {
+        state.trips.splice(at, 0, trip);
+        state.activeTripId = previous;
+      });
+    }
+    function closeModals() {
+      document.getElementById('modal-gear').classList.add('hidden');
+      document.getElementById('modal-trip').classList.add('hidden');
+      document.getElementById('modal-share').classList.add('hidden');
+    }
+
+    function saveGear(e) {
+      e.preventDefault();
+      const editId = document.getElementById('gear-edit-id').value;
+      const data = {
+        name: document.getElementById('gear-name').value.trim(),
+        weight: parseInt(document.getElementById('gear-weight').value, 10),
+        type: document.getElementById('gear-type').value,
+        category: document.getElementById('gear-cat').value
+      };
+      const existing = state.gear.find(g => g.id === editId);
+      if (existing) Object.assign(existing, data);
+      else state.gear.unshift({ id: 'g_' + Date.now(), ...data });
+      closeModals();
+      persist();
+      render();
+      showToast(existing ? 'Perubahan gear disimpan.' : 'Gear ditambahkan ke Locker.');
+    }
+
+    function saveTrip(e) {
+      e.preventDefault();
+      const existing = state.trips.find(t => t.id === document.getElementById('trip-edit-id').value);
+      if (existing) {
+        existing.name = document.getElementById('trip-name').value.trim() || existing.name;
+        existing.meta = document.getElementById('trip-meta').value.trim() || 'Rencana';
+        closeModals();
+        persist();
+        render();
+        return showToast('Perubahan trip disimpan.');
+      }
+      const id = 't_' + Date.now();
+      state.trips.unshift({
+        id,
+        name: document.getElementById('trip-name').value.trim(),
+        meta: document.getElementById('trip-meta').value.trim() || 'Rencana',
+        items: []
+      });
+      state.activeTripId = id;
+      e.target.reset();
+      closeModals();
+      persist();
+      switchTab('pack');
+      showToast('Trip baru dibuat.');
+    }
+
+    function toggleUnit() {
+      state.unit = state.unit === 'metric' ? 'imperial' : 'metric';
+      persist();
+      render();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      saveBlob(blob, 'kippu-planner-backup.json');
+    }
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function importData(e) {
+      const input = e.target, file = input.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        validate(data);
+        if (readOnly || !backup(`sebelum_impor_${Date.now()}`, JSON.stringify(state))) throw new Error('cadangan gagal');
+        excluded.clear();
+        state = normalizeState(data);
+        render();
+        showToast('Import berhasil.');
+        persist();
+      } catch (err) {
+        console.error(err);
+        showToast('Import gagal: file JSON tidak valid.');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function resetDemoData() {
+      const before = state;
+      if (readOnly || !backup(`sebelum_reset_${Date.now()}`, JSON.stringify(before))) return showToast('Reset dibatalkan: cadangan gagal dibuat.');
+      excluded.clear();
+      state = normalizeState(DEFAULT_STATE);
+      persist();
+      render();
+      showToast('Data contoh dipulihkan.', () => { state = before; });
+    }
+
+    // Init
+    render();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) { const first = !navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(console.warn); if (first) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); }
+  </script>
+</body>
+</html>
