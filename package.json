@@ -1,0 +1,18 @@
+{
+  "name": "kippu-planner",
+  "version": "2.2.0-rc.11",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "qa": "python3 tests/qa.py"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "5.1.0",
+    "@fontsource/inter": "5.1.0",
+    "@fontsource/plus-jakarta-sans": "5.1.0",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4",
+    "tailwindcss": "3.4.17"
+  }
+}
