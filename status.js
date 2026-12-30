@@ -36,7 +36,7 @@
     if (is('READ_ONLY') && app.rawData()) button(panel, 'Data bermasalah: ekspor dan koreksi', () => app.repair(), 'repair');
     if (is('ERROR') && app.rawData()) button(panel, 'Unduh data mentah', () => app.downloadRaw());
     if (!is('READ_ONLY')) button(panel, 'Coba Lagi', () => app.retry(), 'storage-retry');
-    button(panel, 'Muat Ulang', () => location.reload(), 'storage-reload');
+    button(panel, 'Muat data terbaru', () => location.reload(), 'storage-reload');
   }
 
   function set(next, why = '') {
@@ -59,5 +59,15 @@
   };
   const guardAll = actions => Object.fromEntries(Object.entries(actions).map(([name, fn]) => [name, guard(fn)]));
 
-  g.KippuStatus = { configure: options => { app = options; }, set, is, allow, guard, guardAll, note: why => { detail = why; draw(); } };
+  // Cek revisi tanpa mengadopsinya; tab usang dikunci sampai dimuat ulang.
+  async function fresh() {
+    if (!allow()) return false;
+    try {
+      if (!g.KippuStore.stale(await g.KippuStore.peek())) return allow();
+      set('ERROR', 'Data sudah diubah di tab lain. Muat ulang untuk memuat data terbaru.');
+    } catch (e) { set('ERROR', 'Revisi data tidak dapat diperiksa. Muat ulang aplikasi.'); }
+    document.getElementById('modal-share')?.classList.add('hidden');
+    return false;
+  }
+  g.KippuStatus = { fresh, configure: options => { app = options; }, set, is, allow, guard, guardAll, note: why => { detail = why; draw(); } };
 })(window);

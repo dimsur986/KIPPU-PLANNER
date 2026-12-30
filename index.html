@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
-  <meta name="app-version" content="2.2.0-rc.9" />
+  <meta name="app-version" content="2.2.0-rc.11" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
@@ -259,7 +259,7 @@
             <circle cx="298" cy="20" r="3.5" fill="#D65A31"/>
           </svg>
           <p class="font-mono text-[10px] text-slateMist tracking-widest uppercase">Light by Design.</p>
-          <p class="text-[11px] text-slateMist">Offline-first MVP • Data tersimpan di browser (localStorage)</p>
+          <p class="text-[11px] text-slateMist">Offline-first MVP • Data tersimpan di perangkat ini</p>
         </div>
       </section>
     </main>
@@ -396,7 +396,7 @@
   <script src="menu.js"></script>
   <script src="ticket.js"></script>
   <script>
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(console.warn);
+    if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(console.warn);
     if (location.protocol === 'file:') showToast('Untuk mode offline, buka lewat localhost atau HTTPS.');
   </script>
 </body>

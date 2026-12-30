@@ -87,7 +87,7 @@ let state;
       try {
         await KippuStore.open(
           () => { KippuStatus.set('BLOCKED'); document.documentElement.dataset.ready = '1'; },
-          () => KippuStatus.set('ERROR', 'Penyimpanan diperbarui atau ditutup oleh tab lain. Muat ulang aplikasi.')
+          () => (rawData = null, KippuStatus.set('ERROR', 'Penyimpanan diperbarui atau ditutup oleh tab lain. Muat ulang aplikasi.'))
         );
         KippuStatus.set('INITIALIZING');
         const record = await KippuStore.read();

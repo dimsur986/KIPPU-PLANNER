@@ -184,10 +184,11 @@ function drawTicket() { if (!KippuStatus.allow()) return;
 }
 async function ticketFile() {
   const e0 = await ticketBlob;
+  if (!await KippuStatus.fresh()) return null;
   return (e0 || showToast('Gagal membuat PNG.'), e0 && new File([e0], ticketName, { type: 'image/png' }));
 }
 Object.assign(window, {
-  async shareActiveTrip() { if (!KippuStatus.allow()) return;
+  async shareActiveTrip() { if (!await KippuStatus.fresh()) return;
     if (!activeTrip()) return showToast('Belum ada trip untuk dibagikan.');
     ticketPhoto = null;
     const e0 = 'w-full min-h-[44px] rounded-lg border px-3 bg-transparent';

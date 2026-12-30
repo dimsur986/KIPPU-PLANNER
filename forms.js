@@ -4,7 +4,7 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     }
 
-    async function copyTicketText() { if (!KippuStatus.allow()) return;
+    async function copyTicketText() { if (!await KippuStatus.fresh()) return;
       const trip = activeTrip(), s = getTripStats(trip);
       const text = KippuShare.ticketText({ trip, s, lines: tripLines(trip), date: today(), simulated: simulating(trip), fmt: formatWeight });
       try {
