@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
-  <meta name="app-version" content="2.2.0" />
+  <meta name="app-version" content="2.3.0-rc.3" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
@@ -386,6 +386,7 @@
   <script src="ui.js"></script>
   <script src="render.js"></script>
   <script src="forms.js"></script>
+  <script src="extras.js"></script>
   <script src="bootstrap.js"></script>
   <script src="links.js"></script>
   <script src="dialog.js"></script>
@@ -395,6 +396,7 @@
   <script src="scan.js"></script>
   <script src="menu.js"></script>
   <script src="ticket.js"></script>
+  <script src="story.js"></script>
   <script>
     if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(console.warn);
     if (location.protocol === 'file:') showToast('Untuk mode offline, buka lewat localhost atau HTTPS.');

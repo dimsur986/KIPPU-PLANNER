@@ -34,9 +34,11 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
       const known = new Set(gear.map(g => g.id));
       const trips = (Array.isArray(raw?.trips) ? raw.trips : []).filter(isObj).map((t, n) => {
         const items = new Map();
-        const packed = new Set(), override = new Map();
+        const packed = new Set(), override = new Map(), collected = new Set(), zone = new Map();
         (Array.isArray(t.items) ? t.items : []).forEach(it => {
           if (isObj(it) && it.packed) packed.add(safeId(it.id));
+          if (isObj(it) && it.collected) collected.add(safeId(it.id));
+          if (isObj(it) && ['bottom', 'core', 'quick'].includes(it.zone)) zone.set(safeId(it.id), it.zone);
           if (isObj(it) && TYPES.includes(it.typeOverride)) override.set(safeId(it.id), it.typeOverride);
           const id = safeId(isObj(it) ? it.id : it);
           const qty = isObj(it) ? Math.floor(Number(it.qty ?? 1)) : 1;
@@ -47,7 +49,7 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
           name: String(t.name || 'Trip'),
           meta: String(t.meta || 'Rencana'),
           targetBase: Math.max(0, Math.round(Number(t.targetBase) || 0)),
-          items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null }))
+          items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null, ...(collected.has(id) && { collected: true }), ...(zone.has(id) && { zone: zone.get(id) }) }))
         };
       });
       const active = safeId(raw?.activeTripId);

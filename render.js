@@ -185,7 +185,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
 
       const typeDot = { base: 'bg-moss', worn: 'bg-slateMist', consumable: 'bg-amberSun' };
       const step = 'w-9 h-9 flex items-center justify-center text-base active:bg-black/10 dark:active:bg-white/10';
-      list.innerHTML = tripLines(trip, true).filter(l => !catFilter || l.g.category === catFilter).map(({ g, qty, packed }) => {
+      list.innerHTML = zoneSummary(trip) + tripLines(trip, true).filter(l => !catFilter || l.g.category === catFilter).map(({ g, qty, packed }) => {
           const off = excluded.has(exKey(trip, g.id));
           return `
           <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 space-y-2 ${off ? 'opacity-50' : ''}">
@@ -198,6 +198,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
               </div>
               <button onclick="removeFromTrip('${g.id}')" class="text-slateMist hover:text-ember text-lg leading-none px-1" title="Keluarkan dari trip">&times;</button>
             </div>
+            ${packControls(trip, g.id)}
             <label class="flex items-center gap-2 text-xs">Dibawa sebagai
               <select onchange="setType('${g.id}', this.value)" class="min-h-[44px] rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard px-2">
                 ${TYPES.map(t => `<option value="${t}" ${t === g.type ? 'selected' : ''}>${t}</option>`).join('')}

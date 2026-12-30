@@ -35,7 +35,7 @@
       const at = app.state().trips.findIndex(t => t.id === id);
       if (at < 0 || app.state().trips.length >= 500) return;
       const src = app.state().trips[at], previous = app.state().activeTripId;
-      const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', items: src.items.map(i => ({ ...i, packed: false })) };
+      const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', items: src.items.map(i => ({ ...i, packed: false, collected: false })) };
       app.state().trips.splice(at + 1, 0, copy);
       persist();
       render();
@@ -97,6 +97,8 @@
       const trip = activeTrip(), item = trip?.items.find(i => i.id === gearId);
       if (!item) return;
       item.packed = !item.packed;
+      item.collected = item.packed;
+      paintStatus(item);
       buzz(trip.items.every(i => i.packed) ? [40, 60, 80] : 20);
       persist();
       progress(trip);

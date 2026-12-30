@@ -48,6 +48,13 @@ function openGroupDialog() { if (!KippuStatus.allow()) return;
         l0();
       }),
     e0.length &&
+      addEl('button', 'Salin ringkasan WA', shareDialog, () =>
+        navigator.clipboard.writeText(KippuGroupText(e0)).then(
+          () => showToast('Ringkasan disalin.'),
+          () => showToast('Gagal menyalin.'),
+        ),
+      ),
+    e0.length &&
       addEl('button', 'Kirim ke anggota', shareDialog, () =>
         sendLink(
           'Bagikan grup',

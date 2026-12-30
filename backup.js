@@ -33,6 +33,7 @@
         const blob = new Blob([JSON.stringify({ ...state, group })], { type: 'application/json' });
         if (blob.size > MAX_BACKUP) return app.toast('Cadangan melebihi 32 MB dan tidak dibuat.');
         saveBlob(blob, 'kippu-planner-backup.json');
+        g.KippuNudge?.exported();
       } catch (e) {
         app.toast(`Cadangan tidak dibuat: ${e.message}.`, null, true);
       }
