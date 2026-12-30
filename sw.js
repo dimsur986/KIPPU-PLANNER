@@ -1,22 +1,4 @@
-const CACHE = 'kippu-v2a3';
-const HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
-self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kippu-') && n !== CACHE).map(n => caches.delete(n))))
-    .then(() => self.clients.claim())));
-self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url), own = u.origin === location.origin;
-  if (r.method !== 'GET' || r.headers.has('authorization') || (!own && !HOSTS.includes(u.hostname))) return;
-  if (own && u.search) return;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    try {
-      const res = await fetch(r);
-      if (res.ok || res.type === 'opaque') await c.put(r, res.clone());
-      return res;
-    } catch (err) {
-      const hit = await c.match(r);
-      if (hit) return hit;
-      throw err;
-    }
-  }));
-});
+const CACHE='kippu-a1a3067168',FILES=["./","app.css","backup.js","bootstrap.js","core.js","dialog.js","fonts/ibm-plex-mono-latin-400-normal.woff2","fonts/ibm-plex-mono-latin-500-normal.woff2","fonts/ibm-plex-mono-latin-600-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-500-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-700-normal.woff2","forms.js","gear.js","group-dialog.js","group.js","icon-180.png","index.html","integrity.js","licenses/ibm-plex-mono.txt","licenses/inter.txt","licenses/jsqr.txt","licenses/plus-jakarta-sans.txt","licenses/qrcode-generator.txt","links.js","maintenance.js","manifest.webmanifest","menu.js","persistence.js","preview.js","render.js","restore.js","scan.js","send.js","share.js","state.js","status.js","store.js","ticket.js","trip.js","ui.js","vendor/jsQR.js","vendor/qrcode.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('kippu-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true})).then(h=>h||fetch(e.request)))});
