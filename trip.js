@@ -11,6 +11,7 @@
       if (existing) {
         existing.name = document.getElementById('trip-name').value.trim() || existing.name;
         existing.meta = document.getElementById('trip-meta').value.trim() || 'Rencana';
+        existing.mountain = document.getElementById('trip-mountain').value;
         if (!await done()) return;
         closeModals();
         render();
@@ -22,6 +23,7 @@
         id,
         name: document.getElementById('trip-name').value.trim(),
         meta: document.getElementById('trip-meta').value.trim() || 'Rencana',
+        mountain: document.getElementById('trip-mountain').value,
         items: []
       });
       app.state().activeTripId = id;
@@ -35,7 +37,7 @@
       const at = app.state().trips.findIndex(t => t.id === id);
       if (at < 0 || app.state().trips.length >= 500) return;
       const src = app.state().trips[at], previous = app.state().activeTripId;
-      const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', items: src.items.map(i => ({ ...i, packed: false, collected: false })) };
+      const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', doneAt: undefined, items: src.items.map(i => ({ ...i, packed: false, collected: false })) };
       app.state().trips.splice(at + 1, 0, copy);
       persist();
       render();

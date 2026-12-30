@@ -5,7 +5,7 @@ addEl('button', 'Kirim data ke perangkat lain', shareCard, () =>
   sendLink(
     'Sinkron perangkat',
     'sync',
-    { schemaVersion: 2, gear: state.gear, trips: state.trips },
+    { schemaVersion: 2, gear: state.gear.map(KippuV3.clean), trips: state.trips },
     'Berisi semua gear dan trip Anda. Jangan bagikan ke orang lain.',
   ),
 );

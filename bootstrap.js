@@ -53,8 +53,8 @@ let state;
       try { rows = validateGroup(JSON.parse(groupText || '[]')); } catch (e) { problem = e.message; }
       if (text || groupText) rawData = { state: saved, group: problem ? groupText : rows };
       if (saved) {
-        if (saved.schemaVersion > 2) problem = 'versi data lebih baru';
-        else if (saved.schemaVersion !== 2 && !backup('backup_v1', text)) problem = 'cadangan data lama gagal dibuat';
+        if (saved.schemaVersion > 3) problem = 'versi data lebih baru';
+        else if (!(saved.schemaVersion >= 2) && !backup('backup_v1', text)) problem = 'cadangan data lama gagal dibuat';
         try { validate(saved); } catch (e) { backup(`rusak_${Date.now()}`, text); problem = e.message; }
       }
       state = normalizeState(saved || DEFAULT_STATE);
@@ -91,7 +91,11 @@ let state;
         );
         KippuStatus.set('INITIALIZING');
         const record = await KippuStore.read();
-        if (record) adoptRecord(record);
+        if (record) {
+          adoptRecord(record);
+          // cadangan sekali sebelum skema 3
+          if (record.state?.schemaVersion === 2 && KippuStatus.is('READY')) await KippuStore.write({ state, group }, { key: `${STORAGE_KEY}_pra_v3_${Date.now()}`, raw: JSON.stringify({ ...record.state, group: record.group || [] }) });
+        }
         else await migrateOrInstall();
       } catch (e) {
         KippuStatus.set('ERROR', `Penyebab: ${e?.message || 'tidak diketahui'}.`);

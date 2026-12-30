@@ -7,7 +7,7 @@ function checkPayload(e0) {
   var j;
   const l0 = JSON.parse(e0);
   (ensure(l0 && Array.isArray(l0.gear) && Array.isArray(l0.trips), 'gear/trips bukan array'),
-    ensure(!(l0.schemaVersion > 2), 'versi data lebih baru'));
+    ensure(!(l0.schemaVersion > 3), 'versi data lebih baru'));
   const Z = l0.gear.map((P) => {
     const T = Math.round(Number(P == null ? void 0 : P.weight));
     return (

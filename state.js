@@ -29,7 +29,8 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
         name: String(g.name || 'Tanpa nama'),
         weight: Math.max(0, Math.round(Number(g.weight) || 0)),
         type: TYPES.includes(g.type) ? g.type : 'base',
-        category: String(g.category || 'Essentials')
+        category: String(g.category || 'Essentials'),
+        ...(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(g.photo) && { photo: g.photo })
       }));
       const known = new Set(gear.map(g => g.id));
       const trips = (Array.isArray(raw?.trips) ? raw.trips : []).filter(isObj).map((t, n) => {
@@ -48,6 +49,9 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
           id: safeId(t.id || `t_${n}`),
           name: String(t.name || 'Trip'),
           meta: String(t.meta || 'Rencana'),
+          ...(t.mountain && { mountain: String(t.mountain) }),
+          ...(t.days >= 1 && { days: Math.min(14, Math.round(t.days)) }),
+          ...(/^\d{4}-\d\d-\d\d$/.test(t.doneAt) && { doneAt: t.doneAt }),
           targetBase: Math.max(0, Math.round(Number(t.targetBase) || 0)),
           items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null, ...(collected.has(id) && { collected: true }), ...(zone.has(id) && { zone: zone.get(id) }) }))
         };
@@ -55,7 +59,9 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
       const active = safeId(raw?.activeTripId);
       return {
         ...(raw?.collectionId ? { collectionId: safeId(raw.collectionId) } : {}),
-        schemaVersion: 2,
+        schemaVersion: 3,
+        lang: raw?.lang === 'en' ? 'en' : 'id',
+        swap: raw?.swap !== false,
         unit: raw?.unit === 'imperial' ? 'imperial' : 'metric',
         dark: !!raw?.dark,
         activeTripId: trips.some(t => t.id === active) ? active : (trips[0]?.id || ''),

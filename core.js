@@ -16,7 +16,7 @@
   const grams = (v, at) => { const n = Number(v); if (v === '' || v == null || !Number.isInteger(n) || n < 0 || n > 1e6) fail(at, 'berat harus gram bulat 0–1.000.000'); return n; };
   function validate(d) {
     if (!obj(d) || !Array.isArray(d.gear) || !Array.isArray(d.trips)) fail('data', 'gear/trips bukan array');
-    if (d.schemaVersion > 2) fail('schemaVersion', 'versi data lebih baru');
+    if (d.schemaVersion > 3) fail('schemaVersion', 'versi data lebih baru');
     if (d.gear.length > 2000 || d.trips.length > 500) fail('data', 'terlalu banyak baris');
     const known = ids(d.gear, 'gear');
     d.gear.forEach((x, i) => {

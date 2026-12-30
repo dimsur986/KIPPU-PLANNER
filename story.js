@@ -48,7 +48,7 @@
     text(c, formatWeight(d.s.base), L, Y + 605, 170, ink, { font: MONO, max: R - L });
     if (d.s.base > 0) {
       const ul = d.s.base <= 5000;
-      const label = ul ? `ULTRALIGHT · ≤ ${formatWeight(5000)}` : `BASE > ${formatWeight(5000)}`;
+      const label = KippuV3.tier(d.s.base).toUpperCase();
       rect(c, L, Y + 645, 480, 62, EMBER);
       text(c, label, L + 240, Y + 686, 28, PAPER, { align: 'center', max: 450 });
     }

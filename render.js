@@ -250,6 +250,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       renderTrips();
       renderPack();
       renderLocker();
+      window.KippuV3?.render();
     }
 
 

@@ -21,7 +21,7 @@ function publicList() {
   return {
     schemaVersion: 2,
     simulation: simulating(e0),
-    gear: l0.map((Z) => Z.g),
+    gear: l0.map((Z) => KippuV3.clean(Z.g)),
     trips: [{ id: e0.id, name: e0.name, meta: e0.meta, items: l0.map((Z) => ({ id: Z.g.id, qty: Z.qty })) }],
   };
 }

@@ -44,6 +44,8 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       $('trip-modal-title').textContent = t ? 'Edit Trip' : 'Buat Trip Baru';
       $('trip-submit').textContent = t ? 'Simpan Perubahan' : 'Buat Trip';
       if (t) { $('trip-name').value = t.name; $('trip-meta').value = t.meta; }
+      $('trip-mountain').value = t?.mountain || '';
+      KippuV3.hint();
       $('modal-trip').classList.remove('hidden');
     }
 
