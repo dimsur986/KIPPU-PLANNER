@@ -1,6 +1,6 @@
 ((root)=>{
   const T=(id,en)=>state.lang==='en'?en:id;
-  const name=d=>({pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine')})[d.preset];
+  const name=d=>({pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine'),minimal:'Minimal Stats',split:'Weight Split',receipt:'Trail Receipt'})[d.preset];
   function init(d,kind){
     d.classList.add('tr-dialog');
     d.dataset.flow=kind;
@@ -55,10 +55,13 @@
         counter.textContent=ids.size+T(' dipilih',' selected')+(search.value?' · '+visible.length+T(' terlihat',' shown'):'');
         submit.textContent=exporting?T('Unduh paket JSON','Download JSON'):T('Tambahkan trip','Add trips');
         summary.hidden=true;submit.disabled=true;value=null;total.classList.remove('tr-warning');
+        if(exporting)intro.textContent=notes;
         if(!ids.size){total.textContent=T('Pilih setidaknya satu trip.','Select at least one trip.');return}
         try{
           const selected=M.selection(source,designs,ids);
           if(exporting){
+            const min=KippuArchive.versionOf(selected.designs)===2?'RC8':'RC7';
+            intro.textContent=notes+' '+T('Paket ini memerlukan '+min+' atau lebih baru.','This package requires '+min+' or later.');
             value={ids:new Set(ids)};
             total.textContent=[selected.gear.length+' gear',selected.designs.length+T(' desain',' designs'),
               (photos?selected.gear.filter(g=>g.photo).length:0)+T(' foto gear',' gear photos')].join(' · ');
@@ -84,7 +87,6 @@
         refresh();
       };
       refresh();
-      if(exporting)intro.textContent+=' '+T('File ini dibuka dengan RC7 atau lebih baru.','Open this file in RC7 or later.');
       return ()=>value;
     });
   }

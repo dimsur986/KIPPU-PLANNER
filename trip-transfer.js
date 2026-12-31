@@ -15,7 +15,7 @@
   function pack(source,designs,ids,photos){
     const chosen=selection(source,designs,ids);
     const payload={schemaVersion:3,trips:chosen.trips,gear:chosen.gear.map(({photo,...g})=>photos&&photo?{...g,photo}:g)};
-    if(chosen.designs.length)payload.studio={version:1,designs:chosen.designs};
+    if(chosen.designs.length)payload.studio={version:KippuArchive.versionOf(chosen.designs),designs:chosen.designs};
     // Pembungkus mencegah versi lama menganggap paket sebagian sebagai pengganti koleksi.
     return {kind,version:1,payload};
   }

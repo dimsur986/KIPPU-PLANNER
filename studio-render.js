@@ -29,6 +29,11 @@ window.paintSticker = function(canvas,d,info,coords){
   const simY=d.preset==='mag'?h*.445:126;
   const reserved=sim?[{x:w/2-114,y:simY-7,w:228,h:64}]:[];
   let layout={boxes:new Map(),crowded:false}, empty=false;
+  if(KippuStudioModel.modern(d.preset)){
+    KippuStatsArt.paint(c,d,info,{ink,mono,head,glass,box});
+    c.restore();
+    return {...layout,empty:false,pins:[]};
+  }
   if(d.preset==='pin'){
     const fs=Math.round(41*font);
     if(on('totalbase')){

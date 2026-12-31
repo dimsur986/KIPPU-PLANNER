@@ -12,16 +12,19 @@ window.KippuStudio=async function(root,session,info){
   const validIds=new Set(session.trip.items.map(i=>i.id));
   let d=M.read(record?.design,validIds),seq=record?.seq||0;
   const hist=M.history(d);
-  let photo=null,combo=false,tab='design',selected='',layout,gesture=null,conflict=false,queued=null,saving=false;
+  let photo=null,format='compact',preview=M.modern(d.preset),tab='design',selected='',layout,gesture=null,conflict=false,queued=null,saving=false;
   const icon=(shape)=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${shape}"/></svg>`;
   const button=(key,title,path)=>`<button id="st-${key}" title="${title}" aria-label="${title}">${icon(path)}</button>`;
   const slider=(key,name,min,max,suffix='%')=>`<label class="studio-range"><span>${name}</span><input type="range" min="${min}" max="${max}" id="st-${key}" data-range="${key}" data-unit="${suffix}"><output for="st-${key}"></output></label>`;
   const chips=(key,list)=>`<div class="studio-chips" data-group="${key}">${list.map(([v,t])=>`<button data-value="${v}">${t}</button>`).join('')}</div>`;
-  const names={nama:T('Nama','Name'),berat:T('Berat','Weight'),totalbase:'Total Base',merek:T('Merek','Brand'),bingkai:T('Bingkai','Frame'),exifbar:'EXIF Bar',crosshair:'Crosshair',koordinat:T('Lokasi','Location'),masthead:'KIPPU',noedisi:T('Edisi','Issue'),skinout:'Skin-Out',tanggal:T('Tanggal','Date')};
+  const names={ridge:T('Gunung','Ridge'),trip:'Trip',identity:'KIPPU',percent:'%',barcode:T('Garis','Bars'),nama:T('Nama','Name'),berat:T('Berat','Weight'),totalbase:'Total Base',merek:T('Merek','Brand'),bingkai:T('Bingkai','Frame'),exifbar:'EXIF Bar',crosshair:'Crosshair',koordinat:T('Lokasi','Location'),masthead:'KIPPU',noedisi:T('Edisi','Issue'),skinout:'Skin-Out',tanggal:T('Tanggal','Date')};
   const presets=[
     ['pin','Pin Label','<circle cx="15" cy="37" r="4" fill="#ff9167"/><path d="M18 35L39 17H85M39 24H67" stroke="white" stroke-width="2.5"/>'],
     ['exif','Viewfinder EXIF','<path d="M19 18V9H30M70 9H81V18M19 32V41H30M70 41H81V32M43 25H57M50 18V32" stroke="white" stroke-width="2"/><circle cx="30" cy="18" r="2.7" fill="#ff9167"/>'],
-    ['mag',T('Majalah','Magazine'),'<text x="50" y="27" font-size="21" text-anchor="middle" fill="white" font-family="Inter" font-weight="700">KIPPU</text><path d="M19 35H47" stroke="white" stroke-width="2"/><path d="M67 35H80" stroke="#ff9167" stroke-width="4"/>']
+    ['mag',T('Majalah','Magazine'),'<text x="50" y="27" font-size="21" text-anchor="middle" fill="white" font-family="Inter" font-weight="700">KIPPU</text><path d="M19 35H47" stroke="white" stroke-width="2"/><path d="M67 35H80" stroke="#ff9167" stroke-width="4"/>'],
+    ['minimal','Minimal Stats','<text x="10" y="15" font-size="8" fill="white" font-family="monospace">BASE WEIGHT</text><text x="9" y="39" font-size="24" font-family="Inter" font-weight="700" fill="white">270 g</text><path stroke="#ff9467" stroke-width="2" d="M70 17L80 8L91 17"/>'],
+    ['split','Weight Split','<circle cx="30" cy="25" r="15" stroke="#62B59A" stroke-width="7"/><circle cx="30" cy="25" r="15" stroke="#80AEEA" stroke-width="7" stroke-dasharray="72 94"/><circle cx="30" cy="25" r="15" stroke="#F6804E" stroke-width="7" stroke-dasharray="45 94"/><path d="M57 14H86M57 25H78M57 36H83" stroke="white" stroke-width="3"/>'],
+    ['receipt','Trail Receipt','<path d="M27 8H73M27 15H73M27 22H52M62 22H73M27 29H48M62 29H73" stroke="white" stroke-width="2.5"/><path d="M27 39H73" stroke="white" stroke-dasharray="2 3 4 2" stroke-width="7"/>']
   ];
   root.innerHTML=`
     <div class="st-tools">
@@ -37,7 +40,7 @@ window.KippuStudio=async function(root,session,info){
         <canvas id="st-canvas" aria-label="${T('Kanvas stiker','Sticker canvas')}"></canvas>
         <div id="st-hint">${icon('M12 5V19M5 12H19')}<span>${T('Ketuk untuk menambah pin','Tap to add a pin')}</span></div>
       </div>
-
+      <canvas id="st-result" hidden aria-label="${T('Hasil potong PNG','Cropped PNG preview')}"></canvas>
     </div>
     <div class="st-meta">
       <select id="st-ratio" aria-label="${T('Rasio kanvas','Aspect ratio')}"><option value="auto">${T('Asli','Original')}</option><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option></select>
@@ -74,20 +77,29 @@ window.KippuStudio=async function(root,session,info){
           <button id="st-remove">${T('Hapus foto','Remove photo')}</button>
         </div>
         <div id="st-dual">
-          ${chips('dual',[['overlay',T('PNG transparan','Transparent')],['combo',T('Foto + Stiker','Photo + Sticker')]])}
           ${chips('fit',[['contain',T('Muat utuh','Fit')],['cover',T('Isi bingkai','Fill')]])}
           <div id="st-crop">${slider('cropX',T('Horizontal','Horizontal'),0,100)}${slider('cropY',T('Vertikal','Vertical'),0,100)}</div>
         </div>
         <small>${T('Foto dan lokasi tidak disimpan. Saat membuka ulang desain, pilih foto lalu periksa posisi pin.','Photos and location are temporary. Select your photo again and review pin placement.')}</small>
       </div>
     </div>
-    <div id="st-status" role="status"></div>
+    <div class="st-choice">
+      <select id="st-format" aria-label="${T('Format ekspor','Export format')}">
+        <option value="compact">Compact Sticker</option>
+        <option value="overlay">Story Overlay</option>
+        <option value="combo">${T('Foto + Stiker','Photo + Sticker')}</option>
+      </select>
+      <button id="st-preview"></button>
+      <div id="st-status" role="status"></div>
+    </div>
     <div class="st-output">
       <button id="st-copy">${icon('M8 8H20V21H8ZM4 15H3V3H15V4')}${T('Salin','Copy')}</button>
       <button id="st-download2">${icon('M12 3V15M7 10L12 15L17 10M4 16V21H20V16')}${T('Unduh PNG','Download')}</button>
       <button id="st-share">${icon('M12 15V3M7 8L12 3L17 8M5 11H3V21H21V11H19')}${T('Bagikan','Share')}</button>
     </div>`;
   const cv=$('#st-canvas'),back=$('#st-back'),frame=$('#st-frame'),stage=$('#st-stage');
+  const resultCanvas=$('#st-result'),formatInput=$('#st-format');
+  const movable=()=>d.preset==='mag'||M.modern(d.preset);
   const saveStatus=t=>$('#st-saved').textContent=t;
   $('.st-trip b').textContent=info.trip.name;
   const readyText=()=>saveStatus(readFailed?T('Penyimpanan gagal','Storage unavailable'):record?.design||seq?T('Tersimpan di perangkat','Saved on device'):info.trip.code);
@@ -128,28 +140,30 @@ window.KippuStudio=async function(root,session,info){
     all('[data-preset]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.preset===d.preset));
     all('[data-group]').forEach(g=>{
       const key=g.dataset.group;
-      const value=key==='dual'?(combo?'combo':'overlay'):d[key];
+      const value=d[key];
       g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===value));
     });
-    const on=d.on[d.preset], el=$('#st-elements');
+    const on=M.enabled(d), el=$('#st-elements');
     if(el.dataset.for!==d.preset){
       el.dataset.for=d.preset;
       el.innerHTML=M.elements[d.preset].map(k=>`<button data-el="${k}">${names[k]}</button>`).join('');
     }
     all('[data-el]').forEach(b=>b.setAttribute('aria-pressed',on.includes(b.dataset.el)));
     $('#st-coords').hidden=d.preset!=='exif'||!on.includes('koordinat');
-    $('#st-mag').hidden=d.preset!=='mag';
+    $('#st-mag').hidden=!movable();
     const pins=activePins(),list=$('#st-pins');
     if(!pins.some(p=>p.gearId===selected))selected=pins[0]?.gearId||'';
     list.replaceChildren(...pins.map((p,i)=>new Option((i+1)+' · '+lines.get(p.gearId).g.name,p.gearId)));
     list.value=selected;
     $('#st-pin-tools').hidden=d.preset!=='pin'||!pins.length;
     $('#st-tip').textContent=d.preset==='pin'? (pins.length?T('Pilih pin untuk mengedit.','Choose a pin to edit.'):T('Ketuk kanvas atau + Pin.','Tap the canvas or + Pin.')) :
-      d.preset==='mag'?T('Geser atau cubit judul dan statistik.','Drag or pinch the cover.'):T('Atur bingkai di Elemen.','Edit the frame in Elements.');
+      movable()?T('Geser atau cubit pada kanvas.','Drag or pinch on the canvas.'):T('Atur bingkai di Elemen.','Edit the frame in Elements.');
     $('#st-pick-label').textContent=photo?T('Ganti foto','Replace'):T('Pilih foto','Add photo');
     $('#st-dual').hidden=$('#st-remove').hidden=!photo;
     $('#st-bg option[value=photo]').disabled=!photo;
-    $('#st-bg').disabled=combo;
+    formatInput.value=format;
+    formatInput.querySelector('[value=combo]').disabled=!photo;
+    $('#st-bg').disabled=format==='combo';
     $('#st-crop').hidden=d.fit!=='cover';
     all('[data-range]').forEach(r=>{
       r.value=d[r.dataset.range];r.nextElementSibling.textContent=r.value+r.dataset.unit;
@@ -157,8 +171,10 @@ window.KippuStudio=async function(root,session,info){
   }
   function fit(){
     if(!shown())return;
-    const k=Math.min((stage.clientWidth-22)/cv.width,(stage.clientHeight-18)/cv.height);
-    frame.style.width=Math.max(1,cv.width*k)+'px';frame.style.height=Math.max(1,cv.height*k)+'px';
+    const target=resultCanvas.hidden?cv:resultCanvas;
+    const k=Math.min((stage.clientWidth-22)/target.width,(stage.clientHeight-18)/target.height);
+    const box=resultCanvas.hidden?frame:resultCanvas;
+    box.style.width=Math.max(1,target.width*k)+'px';box.style.height=Math.max(1,target.height*k)+'px';
   }
   const observer=new ResizeObserver(fit);observer.observe(stage);
   let bgKey='';
@@ -166,7 +182,7 @@ window.KippuStudio=async function(root,session,info){
     if(!shown())return;
     const [w,h]=M.size(d,photo);
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-    const bg=combo?'photo':$('#st-bg').value;
+    const bg=format==='combo'?'photo':$('#st-bg').value;
     const key=[w,h,bg,d.fit,d.cropX,d.cropY].join('-');
     if(bgKey!==key){
       bgKey=key;back.width=w;back.height=h;
@@ -175,12 +191,27 @@ window.KippuStudio=async function(root,session,info){
     }
     layout=paintSticker(cv,d,info,$('#st-coords').value.trim());
     $('#st-hint').hidden=!!(photo||d.preset!=='pin'||layout.pins.length||info.sim);
-    $('#st-status').textContent=layout.empty?T('Tambahkan pin atau aktifkan Total Base.','Add a pin or enable Total Base.'):
+    const compact=format==='compact';
+    const moving=!!gesture;
+    if(compact&&!layout.empty&&!moving){
+      if(!KippuOutput.crop(cv,resultCanvas))layout.empty=true;
+    }
+    const display=compact&&preview&&!layout.empty&&!moving;
+    frame.hidden=display;resultCanvas.hidden=!display;
+    resultCanvas.dataset.bg=bg==='photo'?'dark':bg;
+    const toggle=$('#st-preview');
+    toggle.hidden=!compact;
+    toggle.disabled=layout.empty;
+    toggle.setAttribute('aria-pressed',display);
+    toggle.textContent=display?T('Edit kanvas','Edit canvas'):T('Lihat hasil','View result');
+    const out=compact?resultCanvas:cv;
+    const status=$('#st-status');
+    status.textContent=layout.empty?T('Tambahkan pin atau aktifkan Total Base.','Add a pin or enable Total Base.'):
       layout.crowded?T('Label berdekatan. Geser atau rapikan label.','Labels overlap. Move or arrange them.'):
-      combo?T('PNG dengan foto dan stiker','PNG with photo and stickers'):T('PNG transparan · tanpa latar','Transparent PNG · no background');
-    if(!layout.empty&&!layout.crowded)$('#st-status').textContent+=' · '+w+' × '+h;
-    $('#st-status').classList.toggle('st-alert',layout.empty||layout.crowded);
-    KippuExport.changed(layout.empty);
+      moving?T('Mengatur posisi…','Positioning…'):
+      (format==='combo'?T('PNG dengan foto','PNG with photo'):T('PNG transparan','Transparent PNG'))+' · '+out.width+' × '+out.height;
+    status.classList.toggle('st-alert',layout.empty||layout.crowded);
+    KippuExport.changed(layout.empty||moving);
     fit();
   }
   function commit(){
@@ -189,7 +220,7 @@ window.KippuStudio=async function(root,session,info){
   }
   function undo(redo){
     if(gesture)return;
-    d=redo?hist.redo():hist.undo();save();sync();draw();
+    d=redo?hist.redo():hist.undo();preview=false;save();sync();draw();
   }
   function picker(x,y,replace=false){
     if(!shown())return;
@@ -201,7 +232,7 @@ window.KippuStudio=async function(root,session,info){
       if(!shown())return;
       if(replace&&picked())picked().gearId=g.id;
       else d.pins.push({gearId:g.id,x:clamp(x,.035,.965),y:clamp(y,.035,.965)});
-      d.preset='pin';selected=g.id;
+      d.preset='pin';preview=false;selected=g.id;
       shareDialog.close();setPanel('parts');commit();
     });
     shareDialog.addEventListener('close',()=>delete shareDialog.dataset.picker,{once:true});
@@ -228,7 +259,7 @@ window.KippuStudio=async function(root,session,info){
         const title=presets.find(p=>p[0]===next.preset)[1];
         const row=addEl('button',name,shareDialog,()=>{
           if(!shown())return;
-          d=next;selected='';combo=false;
+          d=next;selected='';format='compact';preview=M.modern(d.preset)&&!photo;
           $('#st-coords').value='';
           shareDialog.close();setPanel('design');commit();
         });
@@ -239,7 +270,7 @@ window.KippuStudio=async function(root,session,info){
     finally{button.disabled=false}
   }
   function assignPhoto(image){
-    photo?.close();photo=image;combo=false;bgKey='';
+    photo?.close();photo=image;if(format==='combo')format='compact';preview=false;bgKey='';
     $('#st-bg').value=photo?'photo':'dark';
     if(photo)setPanel('photo');
     sync();draw();
@@ -249,16 +280,15 @@ window.KippuStudio=async function(root,session,info){
     const b=e.target.closest('button');if(!b||!live())return;
     if(gesture&&b.id!=='st-close')return;
     const {panel,preset,value,el}=b.dataset;
-    if(panel)return setPanel(panel);
-    if(preset){d.preset=preset;return commit()}
+    if(panel){setPanel(panel);if(panel==='photo'&&preview){preview=false;draw()}return}
+    if(preset){d.preset=preset;preview=M.modern(preset)&&!photo;return commit()}
     if(value){
       const key=b.closest('[data-group]').dataset.group;
-      if(key==='dual'){combo=!!photo&&value==='combo';if(combo)$('#st-bg').value='photo'}
-      else d[key]=value;
+      d[key]=value;
       return commit();
     }
     if(el){
-      const a=d.on[d.preset];d.on[d.preset]=a.includes(el)?a.filter(k=>k!==el):[...a,el];
+      const a=M.enabled(d);d.on[d.preset]=a.includes(el)?a.filter(k=>k!==el):[...a,el];
       return commit();
     }
     const p=picked();
@@ -278,7 +308,8 @@ window.KippuStudio=async function(root,session,info){
       case 'st-align':d.pins.forEach((q,i)=>{q.x=[.32,.68,.48,.24,.76][i%5];q.y=.25+((i*17)%50)/100;delete q.lx;delete q.ly});break;
       case 'st-zoom-reset':Object.assign(d,{x:0,y:0,angle:0,scale:100});break;
       case 'st-reuse':return reuse();
-      case 'st-reset':d=M.defaults();selected='';combo=false;break;
+      case 'st-reset':d=M.defaults();selected='';format='compact';preview=false;break;
+      case 'st-preview':preview=!preview;return draw();
       case 'st-copy':return KippuExport.send('copy');
       case 'st-download2':return window.downloadTicket();
       case 'st-share':return KippuExport.send('share');
@@ -287,6 +318,15 @@ window.KippuStudio=async function(root,session,info){
     }
     commit();
   });
+  formatInput.onchange=()=>{
+    format=formatInput.value;
+    if(format==='combo'){
+      if(!photo)format='compact';
+      else $('#st-bg').value='photo';
+    }
+    preview=format==='compact'&&!photo&&M.modern(d.preset);
+    sync();draw();
+  };
   $('#st-ratio').onchange=e=>{d.ratio=e.target.value;commit()};
   $('#st-pins').onchange=e=>{selected=e.target.value};
   $('#st-bg').onchange=draw;
@@ -324,9 +364,9 @@ window.KippuStudio=async function(root,session,info){
     const t=point(e);
     cv.setPointerCapture(e.pointerId);points.set(e.pointerId,t);
     if(points.size===2){
-      gesture=d.preset==='mag'?{part:'zoom',span:Math.max(1,distance()),scale:d.scale}:{part:'cancel'};return;
+      gesture=movable()?{part:'zoom',span:Math.max(1,distance()),scale:d.scale}:{part:'cancel'};return;
     }
-    const a=d.preset==='mag'?{part:'pan'}:hit(t);
+    const a=movable()?{part:'pan'}:hit(t);
     if(a.id)selected=a.id;
     gesture={...a,t,x:d.x,y:d.y,moved:false};
   };
@@ -357,16 +397,16 @@ window.KippuStudio=async function(root,session,info){
     observer.disconnect();document.removeEventListener('keydown',keyboard);
     if(shareDialog.open&&shareDialog.dataset.picker==='studio')shareDialog.close();
     photo?.close();photo=null;
-    back.width=cv.width=1;
+    back.width=cv.width=resultCanvas.width=1;
   }
   async function output(){
     if(!shown()||layout.empty||gesture)throw Error('Design unavailable');
-    let result=cv;
-    if(combo&&photo){
-      result=document.createElement('canvas');result.width=cv.width;result.height=cv.height;
-      const c=result.getContext('2d');c.drawImage(back,0,0);c.drawImage(cv,0,0);
+    let result=format==='compact'?resultCanvas:cv;
+    if(format==='combo'){
+      if(!photo)throw Error('Photo unavailable');
+      result=KippuOutput.compose(cv,back,document.createElement('canvas'));
     }
-    const name='kippu-'+session.trip.code.toLowerCase()+'-'+d.preset+(combo?'-foto':'')+'.png';
+    const name='kippu-'+session.trip.code.toLowerCase()+'-'+d.preset+'-'+format+'.png';
     return {name,blob:await new Promise(r=>result.toBlob(r,'image/png'))};
   }
   setPanel(tab);sync();

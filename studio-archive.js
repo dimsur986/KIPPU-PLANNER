@@ -9,21 +9,23 @@
     return object(a)&&object(b)&&Object.keys(a).length===Object.keys(b).length&&
       Object.keys(b).every(k=>Object.hasOwn(a,k)&&same(a[k],b[k]));
   }
+  // Pertahankan format RC7 bila seluruh desain memakai fitur lama.
+  const versionOf=rows=>rows.some(r=>model.modern(r.design.preset)||Object.keys(r.design.on).some(model.modern))?2:1;
   function encode(state,records){
     const designs=[];
     for(const trip of state.trips){
       const d=records.get(trip.id)?.design;
       if(d)designs.push({tripId:trip.id,design:clean(d,trip)});
     }
-    return {version:1,designs};
+    return {version:versionOf(designs),designs};
   }
   function decode(value,state){
     if(value===undefined)return null;
     const fail=()=>{throw Error('Format desain stiker tidak valid. Data tetap utuh.')};
-    if(!object(value)||value.version!==1||Object.keys(value).length!==2||
+    if(!object(value)||![1,2].includes(value.version)||Object.keys(value).length!==2||
        !Array.isArray(value.designs)||value.designs.length>state.trips.length)fail();
     const trips=new Map(state.trips.map(t=>[t.id,t])), seen=new Set();
-    return value.designs.map(item=>{
+    const rows=value.designs.map(item=>{
       if(!object(item)||Object.keys(item).length!==2)fail();
       const {tripId,design}=item,trip=trips.get(tripId);
       if(!trip||seen.has(tripId)||!object(design)||!Array.isArray(design.pins)||design.pins.length>trip.items.length)fail();
@@ -32,6 +34,8 @@
       if(!same(design,safe))fail();
       return {tripId,design:safe};
     });
+    if(versionOf(rows)!==value.version)fail();
+    return rows;
   }
   // Berkas lama tanpa desain hanya dapat menggunakan kembali trip dan gear yang cocok.
   function matching(before,after,designs){
@@ -49,5 +53,5 @@
     }
     return result;
   }
-  root.KippuArchive={clean,encode,decode,matching};
+  root.KippuArchive={clean,encode,decode,matching,versionOf};
 })(globalThis);
