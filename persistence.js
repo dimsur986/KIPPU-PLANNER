@@ -3,7 +3,7 @@
   g.KippuPersistence = { create(app) {
     const gate = KippuStore.createGate();
     let queue = Promise.resolve(), pending = 0, failed = false;
-    function persist() {
+    function persist(studioOps={}) {
       // Data belum terverifikasi: tidak ada yang ditulis, tanpa menandai kegagalan simpan
       if (!app.writable()) return queue.then(() => false);
       failed = false;
@@ -14,7 +14,8 @@
           return await gate.save(data, mine, async d => {
             if (!app.writable()) throw new Error('mode baca saja');
             app.check(d);
-            await KippuStore.write(d);
+            await KippuStore.studioIdle();
+            await KippuStore.write(d,null,studioOps);
           });
         } catch (e) {
           failed = true;
@@ -26,7 +27,7 @@
       });
     }
     // Ganti seluruh data: validasi, cadangkan, tulis, baru terbitkan
-    function commit(build, { force = false, label = 'sebelum_ganti' } = {}) {
+    function commit(build, { force = false, label = 'sebelum_ganti', studioOps = {} } = {}) {
       document.body.inert = true;
       return queue = queue.then(async () => {
         try {
@@ -35,7 +36,8 @@
           app.check(candidate);
           const next = app.normalize(candidate);
           app.check(next);
-          await KippuStore.write(next, app.snapshot(label, force));
+          await KippuStore.studioIdle();
+          await KippuStore.write(next, app.snapshot(label, force), {...studioOps,force});
           gate.replace(next);
           failed = false;
           app.publish(next);

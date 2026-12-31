@@ -22,7 +22,7 @@ function renderTrips() {
             <details class="tk-menu">
               <summary aria-label="Menu ${esc(t.name)}">⋯</summary>
               <div class="bg-white">
-                ${item('edit', 'Edit')}${item('done', t.doneAt ? 'Batal selesai' : 'Tandai selesai')}${item('label', 'Cetak Label Tag')}${item('copy', 'Duplikat')}${item('delete', 'Hapus', 'kp-danger')}
+                ${item('edit', 'Edit')}${item('done', t.doneAt ? 'Batal selesai' : 'Tandai selesai')}${item('label', 'Cetak Label Tag')}${item('transfer', state.lang==='en'?'Export trip':'Ekspor trip')}${item('copy', 'Duplikat')}${item('delete', 'Hapus', 'kp-danger')}
               </div>
             </details>
           </div>
@@ -77,6 +77,7 @@ document.getElementById('trips-list').addEventListener('click', e => {
   button.closest('details')?.removeAttribute('open');
   ({
     edit: () => openTripModal(id),
+    transfer: () => exportTrips(id),
     copy: () => duplicateTrip(id),
     delete: () => deleteTrip(id),
     label: () => KippuV3.label(trip.name, tripLines(trip, true)),

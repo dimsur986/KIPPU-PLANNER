@@ -90,9 +90,15 @@ if(state.swap!==false)SWAP_CATALOG.forEach(s=>{const hit=lines.filter(l=>l.g.typ
 el('p',`${esc(hit.g.name)}: ${formatWeight(hit.g.weight)} vs ${s.label}: ${s.g==null?T('bobot belum diisi','weight not set'):formatWeight(s.g)}${save?`<br><b>${T('Potensi hemat','Potential saving')} -${formatWeight(save)} (-${Math.round(save/hit.g.weight*100)}%)</b>`:''}`,host,'v3c')});
 if(!$('v3-set')){const s=el('div','',null,'v3r');s.id='v3-set';$('cloud-card').before(s);
 const set=(k,v)=>{if(!KippuStatus.allow())return;state[k]=v;persist();render()};
-btn('ID | EN',s,()=>set('lang',state.lang==='en'?'id':'en'));btn('',s,()=>set('swap',state.swap===false)).id='v3-swap';btn('KIPPU Wrapped',s,wrappedDialog);el('label','<input type="checkbox" id="v3-photos"> <span></span>',s)}
+btn('ID | EN',s,()=>set('lang',state.lang==='en'?'id':'en'));btn('',s,()=>set('swap',state.swap===false)).id='v3-swap';btn('KIPPU Wrapped',s,wrappedDialog)}
 $('v3-swap').textContent=`${T('Tampilkan Rekomendasi Gear KIPPU','Show KIPPU gear suggestions')}: ${state.swap===false?'OFF':'ON'}`;
 $('v3-photos').nextElementSibling.textContent=T('Sertakan foto gear (ukuran file lebih besar)','Include gear photos (larger file)');
+$('bk-studio').nextElementSibling.textContent=T('Desain stiker dan posisi pin','Sticker designs and pin positions');
+$('bk-note').textContent=T('Foto editor dan lokasi stiker tidak ikut dicadangkan.','Editor photos and location text are excluded.');
+$('bk-pick').textContent=T('Ekspor trip pilihan','Export selected trips');
+$('bk-export').textContent=T('Ekspor JSON','Export JSON');
+$('bk-import').textContent=T('Impor JSON','Import JSON');
+$('bk-summary').textContent=state.trips.length+' trip · '+state.gear.length+' gear · '+group.length+T(' baris grup',' group rows');
 translate()}
 const info=m=>`${m.name} (estimasi referensi): ${m.nightTempMinC}–${m.nightTempMaxC} °C, sleep system comfort ${m.nightTempMinC-3} s/d ${m.nightTempMinC} °C. Air ${m.waterAvailability}. ${m.waterNotes} Gaya: ${m.recommendedStyle}.`;
 function hint(){const m=MOUNTAIN_PRESETS.find(p=>p.name===$('trip-mountain').value);$('v3-hint').textContent=m?info(m):''}

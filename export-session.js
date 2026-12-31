@@ -45,7 +45,7 @@ window.KippuExport = (() => {
     session.empty = empty;
     controls();
   }
-  async function open() {
+  async function open(initial) {
     close();
     const id = generation;
     if (!await check(null) || generation !== id) return;
@@ -55,7 +55,7 @@ window.KippuExport = (() => {
     try {
       await openClassicTicket(s);
       if (!current(s)) return;
-      await editor.open(s);
+      await editor.open(s, initial);
       if (!current(s)) return;
       s.ready = true;
       controls();

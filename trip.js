@@ -39,7 +39,7 @@
       const src = app.state().trips[at], previous = app.state().activeTripId;
       const copy = { ...src, id: 't_' + Date.now(), name: src.name + ' (salinan)', doneAt: undefined, code: undefined, items: src.items.map(i => ({ ...i, packed: false, collected: false })) };
       app.state().trips.splice(at + 1, 0, copy);
-      persist();
+      persist({copy:{from:id,to:copy.id}});
       render();
       showToast('Trip diduplikasi.', () => {
         app.state().trips = app.state().trips.filter(t => t !== copy);
@@ -52,11 +52,14 @@
       const previous = app.state().activeTripId;
       const [trip] = app.state().trips.splice(at, 1);
       if (previous === id) app.state().activeTripId = app.state().trips[0]?.id || '';
-      persist();
+      const capture={};
+      persist({capture});
       render();
-      showToast('Trip dihapus.', () => {
+      showToast('Trip dihapus.', async () => {
+        if(app.state().trips.some(t=>t.id===trip.id))return;
         app.state().trips.splice(at, 0, trip);
         app.state().activeTripId = previous;
+        if(await persist({restore:capture.designs}))render();
       });
     }
     function setActiveTrip(id) {

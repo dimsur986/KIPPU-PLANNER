@@ -23,13 +23,14 @@
       await appStore.idle();
       const copy = v => JSON.parse(JSON.stringify(v));
       const key = () => JSON.stringify([app.state().gear, app.state().trips, app.group()]);
+      const capture={};
       const before = copy({ state: app.state(), group: app.group() });
-      if (!await commit(() => ({ state: normalizeState({ ...DEFAULT_STATE, collectionId: app.state().collectionId }), group: app.group() }))) return;
-      const after = key();
+      if (!await commit(() => ({ state: normalizeState({ ...DEFAULT_STATE, collectionId: app.state().collectionId }), group: app.group() }), { label:'sebelum_reset',studioOps:{replace:[],capture} })) return;
+      const after = key(),revision=KippuStore.revision();
       const undo = async () => {
         await appStore.idle();
         if (key() !== after) return showToast('Tidak bisa diurungkan: data sudah berubah. Pakai Pulihkan cadangan.');
-        if (!await commit(() => ({ state: { ...before.state, dark: app.state().dark, unit: app.state().unit }, group: before.group }))) showToast('Urungkan gagal. Data reset tetap tersimpan.', undo);
+        if (!await commit(() => ({ state: { ...before.state, dark: app.state().dark, unit: app.state().unit }, group: before.group }), { studioOps:{replace:capture.designs,expected:{rev:revision,stamp:'[]'}} })) showToast('Urungkan gagal. Data reset tetap tersimpan.', undo);
       };
       showToast('Data contoh dipulihkan.', undo);
     }
@@ -47,16 +48,12 @@
       let stored; try { stored = await KippuStore.snaps('getAllKeys'); } catch (e) { return showToast('Cadangan tidak terbaca. Muat ulang.'); }
       const keys = [...new Set([...stored, ...Object.keys(localStorage)])].filter(k => k.startsWith(`${STORAGE_KEY}_`) && !k.startsWith(`${STORAGE_KEY}_grup_`)).sort((x, y) => (+y.split('_').pop() || 0) - (+x.split('_').pop() || 0));
       if (!keys.length) return showToast('Belum ada cadangan.');
-      const n = Number(prompt(`Pulihkan nomor berapa?\n${keys.map((k, i) => `${i + 1}. ${k.slice(STORAGE_KEY.length + 1)}`).join('\n')}`));
-      if (!keys[n - 1]) return;
+      const chosen=await KippuRestore.choose(keys,STORAGE_KEY);
+      if(!chosen)return;
       try {
-        const data = validate(JSON.parse(stored.includes(keys[n - 1]) ? await KippuStore.snaps('get', keys[n - 1]) : localStorage.getItem(keys[n - 1])));
-        if (data.group) validateGroup(data.group);
-        const { data: clean, removed } = cleanIncoming(data);
-        if (!confirm(`Pulihkan ${clean.gear.length} gear dan ${clean.trips.length} trip?${removed ? ` ${removed} contoh Hop 25 lama tidak ikut.` : ''}`)) return;
-        const refs = KippuIntegrity.dropRefs(data.group || app.group(), new Set(data.gear.filter(x => !clean.gear.includes(x)).map(x => x.id)));
-        if (await commit(() => ({ state: normalizeState(clean), group: refs }))) showToast('Cadangan dipulihkan.');
-      } catch (e) { showToast(`Cadangan tidak valid. ${e.message}`); }
+        const raw=stored.includes(chosen)?await KippuStore.snaps('get',chosen):localStorage.getItem(chosen);
+        await app.reviewBackup(JSON.parse(raw),true);
+      } catch(e){showToast('Cadangan tidak valid. '+e.message,null,true)}
     }
     return { repairData, resetSimulation, resetDemoData, offerCleanup, restoreBackup };
   } };

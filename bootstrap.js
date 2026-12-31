@@ -14,7 +14,7 @@ document.getElementById('build-version').textContent = 'KIPPU Planner ' + docume
       toast: (...a) => showToast(...a)
     });
     const { persist, commit } = appStore;
-    const { backup, saveBlob, exportData, importData } = KippuBackup.create({
+    const { backup, saveBlob, exportData, exportTrips, importData, review: reviewBackup } = KippuBackup.create({
       key: () => STORAGE_KEY, get: () => ({ state, group }),
       idle: appStore.idle, failed: appStore.failed, commit, normalize: s => normalizeState(s), validate, validateGroup, cleanIncoming,
       toast: (...a) => showToast(...a), afterImport: () => offerCleanup()
@@ -123,7 +123,7 @@ document.getElementById('build-version').textContent = 'KIPPU Planner ' + docume
     const { saveGear, deleteGear } = KippuStatus.guardAll(KippuGear.create({ state: () => state, activeTrip, closeModals, persist, render, showToast }));
     const { saveTrip, duplicateTrip, deleteTrip, setActiveTrip, toggleGearInTrip, removeFromTrip, changeQty, togglePacked, setType, setTarget } = KippuStatus.guardAll(KippuTrip.create({ state: () => state, TYPES, activeTrip, buzz, closeModals, exKey, excluded, gramsPerUnit, persist, progress, render, showToast, switchTab }));
     const { groupRaw, setGroupRaw, KippuSyncGroup } = KippuStatus.guardAll(KippuGroup.create({ state: () => state, group: () => group, setGroup: v => { group = v; }, activeTrip, persist, showToast, syncGroup, tripLines, validateGroup }));
-    const { repairData, offerCleanup, ...maintenance } = KippuMaintenance.create({ state: () => state, group: () => group, rawData: () => rawData, readOnly: () => readOnly, DEFAULT_STATE, STORAGE_KEY, activeTrip, appStore, cleanIncoming, commit, excluded, isLegacyRow, isLegacySample, normalizeState, render, repair, saveBlob, showToast, validate, validateGroup });
+    const { repairData, offerCleanup, ...maintenance } = KippuMaintenance.create({ reviewBackup, state: () => state, group: () => group, rawData: () => rawData, readOnly: () => readOnly, DEFAULT_STATE, STORAGE_KEY, activeTrip, appStore, cleanIncoming, commit, excluded, isLegacyRow, isLegacySample, normalizeState, render, repair, saveBlob, showToast, validate, validateGroup });
     const { resetSimulation, resetDemoData, restoreBackup } = KippuStatus.guardAll(maintenance);
     KippuStatus.configure({
       toast: (...a) => showToast(...a),
