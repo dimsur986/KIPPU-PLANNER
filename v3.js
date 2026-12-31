@@ -9,7 +9,7 @@ const SWAP_CATALOG=[
 {cat:'Sleep',match:/sleeping|quilt|kantong tidur|\bSB\b/i,g:650,label:'Benchmark UL'},
 {cat:'Cook',match:/kompor|stove|nesting|cook|panci/i,g:200,label:'Benchmark UL'}];
 // ===== I18N (kunci = teks Indonesia) =====
-const I18N={id:{},en:{'Kalkulator Berat':'Weight Calculator','Preferensi':'Preferences','Satuan Berat':'Weight Unit','Backup Data':'Data Backup','Reset Data Contoh':'Reset Sample Data','Pulihkan cadangan':'Restore backup','+ Trip Baru':'+ New Trip','Buat Trip Baru':'New Trip','Edit Trip':'Edit Trip','Nama Perjalanan':'Trip Name','Durasi / Catatan':'Duration / Notes','Buat Trip':'Create Trip','Simpan Perubahan':'Save Changes','Simpan ke Locker':'Save to Locker','Tambah Gear ke Locker':'Add Gear to Locker','3 Terberat (Base)':'Top 3 Heaviest (Base)','Edit':'Edit','Duplikat':'Duplicate','Hapus':'Delete','Belum ada target.':'No target yet.','Trip masih kosong.':'Trip is empty.','Belum ada barang base.':'No base items yet.','Buka Locker':'Open Locker','Coba tanpa':'Try without','Pakai lagi':'Use again','Dibawa sebagai':'Carried as','Semua gear':'All gear','✓ Di Trip':'✓ In Trip','Sinkron & Berbagi':'Sync & Share','Kirim data ke perangkat lain':'Send data to another device','Bagikan pack list trip aktif':'Share active pack list','Gear grup':'Group gear','Pindai QR':'Scan QR'}};
+const I18N={id:{},en:{'Kalkulator Berat':'Weight Calculator','Preferensi':'Preferences','Satuan Berat':'Weight Unit','Backup Data':'Data Backup','Reset Data Contoh':'Reset Sample Data','Pulihkan cadangan':'Restore backup','+ Trip Baru':'+ New Trip','Buat Trip Baru':'New Trip','Edit Trip':'Edit Trip','Nama Perjalanan':'Trip Name','Durasi / Catatan':'Duration / Notes','Buat Trip':'Create Trip','Simpan Perubahan':'Save Changes','Simpan ke Locker':'Save to Locker','Tambah Gear ke Locker':'Add Gear to Locker','3 Terberat (Base)':'Top 3 Heaviest (Base)','Edit':'Edit','Duplikat':'Duplicate','Hapus':'Delete','Belum ada target.':'No target yet.','Trip masih kosong.':'Trip is empty.','Belum ada barang base.':'No base items yet.','Buka Locker':'Open Locker','Buka Pack ›':'Open Pack ›','Aktifkan':'Activate','Tandai selesai':'Mark completed','+ Buat dari template':'+ Create from template','Coba tanpa':'Try without','Pakai lagi':'Use again','Dibawa sebagai':'Carried as','Semua gear':'All gear','✓ Di Trip':'✓ In Trip','Sinkron & Berbagi':'Sync & Share','Kirim data ke perangkat lain':'Send data to another device','Bagikan pack list trip aktif':'Share active pack list','Gear grup':'Group gear','Pindai QR':'Scan QR'}};
 const $=id=>document.getElementById(id),T=(i,e)=>state.lang==='en'?e:i,orig=new WeakMap();
 function translate(){const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const o=orig.get(n),src=o&&n.data===o.out?o.src:n.data,k=src.trim(),out=state.lang==='en'&&I18N.en[k]?src.replace(k,I18N.en[k]):src;if(n.data!==out)n.data=out;orig.set(n,{src,out})}document.documentElement.lang=state.lang||'id'}
 // ===== Calculators =====
@@ -63,7 +63,7 @@ btn(T('Salin Gambar','Copy Image'),d,()=>{if(!c)return;try{navigator.clipboard.w
 function calcDialog(){const trip=activeTrip();if(!trip)return showToast(T('Buat trip dulu.','Create a trip first.'));
 const m=MOUNTAIN_PRESETS.find(p=>p.name===trip.mountain),d=dialog(T('Air & Bahan Bakar','Water & Fuel'));
 const field=(l,h)=>el('label',l+h,d).lastElementChild;
-const num=(l,v,a,b)=>field(l,`<input type="number" value="${v}" min="${a}" max="${b}">`),sel=(l,o)=>field(l,`<select>${o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`);
+const num=(l,v,a,b)=>field(l,`<input type="number" inputmode="numeric" value="${v}" min="${a}" max="${b}">`),sel=(l,o)=>field(l,`<select>${o.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`);
 const days=num(T('Durasi (hari)','Days'),trip.days||2,1,14),ppl=num(T('Jumlah orang','People'),1,1,20),temp=num(T('Suhu malam (°C)','Night temp (°C)'),m?m.nightTempMinC:12,-10,30);
 const cook=sel(T('Memasak','Cooking'),[[0,'Minimal'],[1,T('Sedang','Medium')],[2,T('Lengkap','Full')]]),water=sel(T('Akses air','Water access'),['terbatas','sedang','melimpah'].map(v=>[v,v]));cook.value=1;water.value=m?.waterAvailability||'terbatas';
 const out=el('p','',d,'font-mono');let r;const clamp=i=>Math.min(+i.max,Math.max(+i.min,+i.value||0));
@@ -71,7 +71,7 @@ const out=el('p','',d,'font-mono');let r;const clamp=i=>Math.min(+i.max,Math.max
 el('small',T('Estimasi referensi untuk seluruh rombongan. Sesuaikan dengan cuaca, tubuh, dan info basecamp.','Reference estimate for the whole group. Adjust for weather, body and basecamp advice.'),d);
 btn('Masukkan ke Consumable Trip',d,async()=>{if(!KippuStatus.allow())return;
 for(const[pre,name,w]of[['cw_','Air (hitungan)',Math.round(r.carry*1000)],['cg_','Gas Isopro/Butane (hitungan)',r.gas]]){const id=safeId(pre+trip.id),data={id,name:`${name} · ${trip.name}`,weight:w,type:'consumable',category:'Kitchen & Water'},g=state.gear.find(x=>x.id===id);
-g?Object.assign(g,data):state.gear.push(data);const it=trip.items.find(i=>i.id===id);it?Object.assign(it,{qty:1,typeOverride:null,packed:false,collected:false}):trip.items.push({id,qty:1})}
+g?Object.assign(g,data):state.gear.push(data);const it=trip.items.find(i=>i.id===id);it?Object.assign(it,{qty:1,typeOverride:null,ghosted:false,packed:false,collected:false}):trip.items.push({id,qty:1})}
 trip.days=clamp(days);if(await persist()){d.close();render();showToast(T('Masuk ke trip.','Added to trip.'))}})}
 // ===== Foto gear =====
 function photo(g){const i=el('input','');i.type='file';i.accept='image/*';i.onchange=async()=>{try{const b=await createImageBitmap(i.files[0]),k=Math.min(1,480/b.width),c=canvas(Math.round(b.width*k),Math.round(b.height*k));c.getContext('2d').drawImage(b,0,0,c.width,c.height);let u=c.toDataURL('image/webp',.7);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/jpeg',.7);const x=state.gear.find(x=>x.id===g);if(x&&KippuStatus.allow()){x.photo=u;await persist();render()}}catch(e){showToast(T('Foto tidak terbaca.','Cannot read photo.'))}};i.click()}
@@ -81,13 +81,10 @@ const idOf=(b)=>b.getAttribute('onclick').match(/'([^']*)'/)[1];
 function ui(){
 document.querySelectorAll('.v3x').forEach(e=>e.remove());
 const sel=$('trip-mountain')||(()=>{const s=el('select','<option value="">Preset gunung (opsional)</option>'+MOUNTAIN_PRESETS.map(m=>`<option value="${m.name}">${m.name} · ${m.elevationM} mdpl</option>`).join(''),null,'v3s');s.id='trip-mountain';const h=el('small','');h.id='v3-hint';$('trip-submit').before(s,h);s.onchange=hint;return s})();
-document.querySelectorAll('#trips-list [onclick^="openTripModal"]').forEach(b=>{const t=state.trips.find(t=>t.id===idOf(b)),card=b.parentElement.parentElement,row=el('div','',card,'v3x v3r');row.onclick=e=>e.stopPropagation();badge(getTripStats(t,true).base,row);
-btn(t.doneAt?T('✓ Selesai','✓ Completed'):T('Tandai selesai','Mark completed'),row,()=>{if(!KippuStatus.allow())return;if(t.doneAt)delete t.doneAt;else t.doneAt=today();persist();render()});
-btn('Cetak Label Tag',row,()=>labelDialog(t.name,tripLines(t,true)))});
 document.querySelectorAll('#locker-list [onclick^="openGearModal"]').forEach(b=>{const g=state.gear.find(x=>x.id===idOf(b)),p=btn(g.photo?`<img src="${g.photo}" alt="">`:'📷',b.parentElement,()=>photo(g.id));p.classList.add('v3x','v3p');p.setAttribute('aria-label','Foto gear');b.parentElement.parentElement.prepend(p)});
 const bar=el('div','',null,'v3x v3r');$('locker-list').before(bar);btn('Cetak Label Tag',bar,()=>{const ids=[...document.querySelectorAll('#locker-list [onclick^="openGearModal"]')].map(idOf),f=$('locker-filter').value;labelDialog(f?f.slice(2):'Gear Locker',state.gear.filter(g=>ids.includes(g.id)).map(g=>({g,qty:1})))});
 const trip=activeTrip(),lines=trip?tripLines(trip):[],host=el('div','',$('top-heavy').parentElement,'v3x');
-if(trip){const r=el('div','',host,'v3r');badge(getTripStats(trip).base,r);btn(T('Hitung air & gas','Water & gas calculator'),r,calcDialog);
+if(trip){const r=el('div','',host,'v3r');btn(T('Hitung air & gas','Water & gas calculator'),r,calcDialog);
 const m=MOUNTAIN_PRESETS.find(p=>p.name===trip.mountain);if(m)el('small',info(m),host)}
 if(state.swap!==false)SWAP_CATALOG.forEach(s=>{const hit=lines.filter(l=>l.g.type==='base'&&(l.g.category===s.cat||s.match.test(l.g.name))&&s.match.test(l.g.name)).sort((a,b)=>b.g.weight-a.g.weight)[0];if(!hit)return;const save=s.g==null?0:hit.g.weight-s.g;if(s.g!=null&&save<=0)return;
 el('p',`${esc(hit.g.name)}: ${formatWeight(hit.g.weight)} vs ${s.label}: ${s.g==null?T('bobot belum diisi','weight not set'):formatWeight(s.g)}${save?`<br><b>${T('Potensi hemat','Potential saving')} -${formatWeight(save)} (-${Math.round(save/hit.g.weight*100)}%)</b>`:''}`,host,'v3c')});
@@ -99,5 +96,5 @@ $('v3-photos').nextElementSibling.textContent=T('Sertakan foto gear (ukuran file
 translate()}
 const info=m=>`${m.name} (estimasi referensi): ${m.nightTempMinC}–${m.nightTempMaxC} °C, sleep system comfort ${m.nightTempMinC-3} s/d ${m.nightTempMinC} °C. Air ${m.waterAvailability}. ${m.waterNotes} Gaya: ${m.recommendedStyle}.`;
 function hint(){const m=MOUNTAIN_PRESETS.find(p=>p.name===$('trip-mountain').value);$('v3-hint').textContent=m?info(m):''}
-window.KippuV3={render:ui,hint,tier,consumables,clean};
+window.KippuV3={label:labelDialog,render:ui,hint,tier,consumables,clean};
 })();

@@ -1,0 +1,136 @@
+/* Token semantik KIPPU: satu sumber warna untuk tiga mode */
+:root{--canvas:#F5F5F2;--card:#FFF;--line:#E2E4E0;--ink:#1E2321;--ink2:#5C6460;--muted:#7A827E;--brand:#D95D39;--danger:#B42318;--base:#2C443B;--worn:#7A8B84;--cons:#E09A34;--ok:#1B7A45;--ok-bg:#DCF5E5;--cat-essentials:#35638C;--cat-apparel:#B8654C;--cat-packs:#5C7A67;--cat-shelter:#5B6794;--cat-sleep:#855E78;--cat-kitchen:#B8863B}
+html.dark{--canvas:#1E2321;--card:#262C29;--line:#38413D;--ink:#F4F5F3;--ink2:#A3ACA7;--muted:#A3ACA7;--brand:#E47656;--danger:#F87171;--ok:#4ADE80;--ok-bg:#143324;color-scheme:dark}
+html.night{--canvas:#110707;--card:#1B0C0C;--line:#3B1818;--ink:#F28B8B;--ink2:#E05252;--muted:#E05252;--brand:#E05252;--danger:#F28B8B;--base:#8F2F2F;--worn:#B04141;--cons:#E05252;--ok:#F28B8B;--ok-bg:#2A1010;--cat-essentials:#7A2A2A;--cat-apparel:#E05252;--cat-packs:#A33A3A;--cat-shelter:#C24747;--cat-sleep:#F28B8B;--cat-kitchen:#8F3333;color-scheme:dark}
+body,#app,.bg-paper,.bg-paper\/90,.bg-paper\/95{background-color:var(--canvas)!important}
+body,.v3d{color:var(--ink)!important}
+.bg-white,.v3d{background-color:var(--card)!important}
+[class*="border-[#D5DDD8]"],.border-b,.border-t,.v3b,.v3t,.v3c,.v3s,.v3d input,.v3d select{border-color:var(--line)!important}
+[class*="divide-[#D5DDD8]"]>*{border-color:var(--line)!important}
+.text-slateMist{color:var(--muted)!important}.text-ember{color:var(--brand)!important}.bg-ember{background-color:var(--brand)!important}.border-ember{border-color:var(--brand)!important}
+.bg-moss,.v3c b{background-color:var(--base)!important}.bg-slateMist{background-color:var(--worn)!important}.bg-amberSun{background-color:var(--cons)!important}
+.text-mint{color:var(--ok)!important}.bg-mint\/10{background-color:var(--ok-bg)!important}
+.kp-danger,[onclick^="deleteTrip"],[onclick^="deleteGear"],[onclick^="resetDemoData"]{color:var(--danger)!important;border-color:var(--danger)!important}
+:focus-visible{outline-color:var(--brand)!important}
+
+/* Mode tenda: tanpa permukaan putih atau biru */
+html.night body :is(h1,h2,h3,p,span,label,button,select,input,summary,li,small,b,strong){color:var(--ink)!important}
+html.night body :is(.text-slateMist,small){color:var(--muted)!important}
+html.night :is(input,select,textarea,.bg-basalt,.bg-ember){background-color:var(--card)!important;border:1px solid var(--line)!important}
+html.night ::placeholder{color:#8F3A3A}
+html.night :is(img,svg,canvas){filter:grayscale(1) brightness(.55) sepia(1) hue-rotate(-50deg) saturate(5)}
+html.night .nav-btn svg,html.night header svg{filter:none}
+html.night header svg rect{fill:var(--line)!important}html.night header svg g{fill:var(--ink)!important}html.night header svg circle{fill:var(--brand)}
+html.night dialog::backdrop{background:rgba(0,0,0,.8)}
+
+/* Header */
+header{padding-top:calc(.75rem + env(safe-area-inset-top,0px))!important;border-bottom:1px solid var(--line)}
+#theme-toggle{position:relative;width:44px;height:44px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html.night #theme-toggle::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#E05252}
+
+/* Navigasi bawah */
+nav>div{border-top:1px solid var(--line)!important;height:calc(4rem + env(safe-area-inset-bottom,0px))!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+.safe-pb{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))!important}
+#toast{top:auto!important;bottom:calc(4.75rem + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 2rem);background:#1E2321!important;color:#F4F5F3!important}
+html.night #toast{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)}
+
+/* Angka */
+.font-mono{font-variant-numeric:tabular-nums;word-spacing:-.2em}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Modul 2: tiket trip */
+.tk{position:relative;border:1px solid var(--line);border-radius:16px}
+.tk-on{border-color:var(--brand)}
+.tk-top{padding:12px 16px 10px}.tk-bottom{padding:10px 16px 14px}
+.tk-head{display:flex;align-items:center;gap:8px}
+.tk-code{font-size:12px;font-weight:600;letter-spacing:.08em}
+.tk-pill{font:600 10px "IBM Plex Mono",monospace;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tk-on .tk-pill{color:var(--brand);border-color:var(--brand)}
+.tk-menu{position:relative;margin-left:auto}
+.tk-menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;font-size:20px}
+.tk-menu summary::-webkit-details-marker{display:none}
+.tk-menu>div{position:absolute;right:0;top:44px;z-index:15;width:180px;border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.tk-menu>div button{display:block;width:100%;text-align:left;padding:0 12px;font-size:13px;border:0}
+.tk-cut{position:relative;border-top:2px dashed var(--line)}
+.tk-cut i{position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:var(--canvas);border:1px solid var(--line)}
+.tk-on .tk-cut i{border-color:var(--brand)}
+.tk-cut i:first-child{left:-10px;clip-path:inset(0 0 0 50%)}.tk-cut i:last-child{right:-10px;clip-path:inset(0 50% 0 0)}
+.tk-weights{display:flex;gap:14px}
+.tk-weights dt{font:500 10px "IBM Plex Mono",monospace;color:var(--muted)}
+.tk-weights dd{font-size:13px;font-weight:600;white-space:nowrap}
+.tk-skin{margin-left:auto;text-align:right}
+.tk-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line);margin:10px 0 6px}
+.tk-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;color:var(--muted)}
+.tk-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.tk-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.tk-foot>span:last-child{display:flex;gap:8px}
+.tk-foot button{padding:0 14px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.tk-foot .tk-primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.tk-foot .tk-primary-line{border-color:var(--brand);color:var(--brand)}
+.tk-templates{border:1.5px dashed var(--line);border-radius:16px;padding:14px;text-align:center;font-size:13px}
+.tk-templates div{display:flex;gap:8px;margin-top:8px}
+.tk-templates button{flex:1;border:1px solid var(--line);border-radius:10px;font-size:12px}
+html.night .tk-foot .tk-primary{background:var(--card);border-color:var(--brand)}
+
+/* Modul 3A */
+#view-pack [hidden],#pk-hud[hidden]{display:none!important}
+.pk-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pk-trip{display:flex;align-items:center;gap:8px;min-width:0}.pk-trip select{min-width:0;max-width:200px}
+#pk-code{font:600 11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:3px 6px;white-space:nowrap}
+.pk-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px}
+.pk-seg button{border-radius:8px;font-size:13px;color:var(--muted)}
+.pk-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pk-check .pk-plan{display:none!important}
+.pk-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#stat-base-weight{font-size:40px;line-height:1.1}
+#pk-level{font:600 11px "IBM Plex Mono",monospace;color:var(--ink2)}
+#stat-ul-badge{background:var(--ok-bg);color:var(--ok)}#stat-ul-badge.pk-over{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+#pk-delta{font:600 12px "IBM Plex Mono",monospace;background:var(--ok-bg);color:var(--ok);border-radius:99px;padding:2px 8px}
+.pk-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.pk-cols dt{font:500 10px "IBM Plex Mono",monospace;color:var(--muted)}.pk-cols dd{font-size:14px;font-weight:600}
+#target-bar{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--line)}
+#target-bar::-webkit-progress-bar{background:var(--line)}#target-bar::-webkit-progress-value{background:var(--base)}#target-bar::-moz-progress-bar{background:var(--base)}
+#target-bar.pk-over::-webkit-progress-value{background:var(--brand)}#target-bar.pk-over::-moz-progress-bar{background:var(--brand)}
+#pack-progress{background:var(--ok)!important}#pack-progress-text{font-weight:600}
+#top-heavy button{display:flex;justify-content:space-between;gap:12px;width:100%;align-items:center;text-align:left}
+#pk-cut{color:var(--brand);font-weight:600;padding:0}
+.pk-donut{display:flex;align-items:center;gap:14px}.pk-donut svg{width:128px;flex:none}.pk-donut circle{cursor:pointer}
+.pk-donut>div{flex:1;min-width:0}.pk-donut button{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;text-align:left;border:1px solid transparent;border-radius:8px;padding:0 8px}
+.pk-donut button[aria-pressed=true]{border-color:var(--brand)}.pk-donut i{width:10px;height:10px;border-radius:50%;flex:none}.pk-donut span{flex:1;min-width:0}
+html.night #donut svg{filter:none}
+#pk-hud{position:fixed;left:50%;transform:translateX(-50%);z-index:19;background:#1E2321;color:#F4F5F3;border:1px solid #38413D;border-radius:99px;padding:8px 14px;font:600 11px "IBM Plex Mono",monospace;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+html.night #pk-hud{background:var(--card);color:var(--ink);border-color:var(--line)}
+.pk-flash{outline:3px solid var(--brand);outline-offset:2px}
+#target-error:empty,#view-pack [data-mode-pack]:empty{display:none}
+
+/* Modul 3B */
+.ck{position:relative}
+.ck>span{position:absolute;top:0;bottom:0;display:none;align-items:center;padding:0 16px;border-radius:12px;width:130px;font-weight:700;font-size:13px}
+.ck-in{left:0;background:var(--ok-bg);color:var(--ok)}.ck-out{right:0;justify-content:flex-end;background:var(--line);color:var(--ink)}
+.ck-right .ck-in,.ck-left .ck-out{display:flex}
+.ck-card{position:relative;border:1px solid var(--line);border-radius:12px;padding:6px 10px;touch-action:pan-y}
+.ck-ghost .ck-card{border-style:dashed}.ck-ghost .ck-one>div,.ck-ghost .ck-one>i{opacity:.55}.ck-ghost .ck-name{text-decoration:line-through}
+.ck-ghost .ck-one>.ck-sum{opacity:1}.ck-ghost .ck-sum span{opacity:.55;text-decoration:line-through}
+.ck-one{display:flex;align-items:center;gap:8px}
+.ck-one label{width:36px;height:44px;display:grid;place-items:center}.ck-one input{width:22px;height:22px;min-height:0;accent-color:var(--ok)}
+.ck-one>i{width:10px;height:10px;border-radius:50%;flex:none}.ck-one>div:nth-of-type(1){flex:1;min-width:0}
+.ck-name{font-size:14px;font-weight:500;overflow-wrap:anywhere}.ck-sub{font-size:10px;color:var(--muted)}
+.ck-sum{text-align:right;font-size:13px;font-weight:600;white-space:nowrap}
+.ck-sum b{display:block;font-size:11px;background:var(--ok-bg);color:var(--ok);border-radius:99px;padding:0 6px}
+.ck-two{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ck-type,.ck-step{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;align-items:center}
+.ck-two button{min-width:0;padding:0;height:44px}
+.ck-type button{width:40px;font-size:11px;color:var(--muted)}
+.ck-type button[aria-pressed=true]{color:#fff;font-weight:600}
+.ck-base[aria-pressed=true]{background:var(--base)}.ck-worn[aria-pressed=true]{background:var(--worn)}.ck-consumable[aria-pressed=true]{background:var(--cons);color:#1E2321!important}
+.ck-step button{width:30px;font-size:16px}.ck-step span{min-width:20px;text-align:center;font-size:13px}
+.ck-two .ck-eye{width:40px;display:grid;place-items:center;border-radius:10px;color:var(--muted)}.ck-eye[aria-pressed=true]{background:var(--ok-bg);color:var(--ok)}
+.ck-two .tk-menu{margin:0}.ck-two .tk-menu summary{width:36px}
+.ck-two .tk-menu>div{width:220px;padding:8px}.ck-two .tk-menu>div button{height:auto;min-height:44px;padding:0 10px}.ck-two .tk-menu>div select{width:100%}
+html.night .ck-type button[aria-pressed=true]{border:1px solid var(--ink)}
+#pk-ready{border:3px double var(--ok);border-radius:12px;padding:12px;text-align:center;color:var(--ok)}
+#pk-ready strong{display:inline-block;font:700 22px "Plus Jakarta Sans",sans-serif;letter-spacing:.12em;transform:rotate(-4deg)}
+#pk-ready button{display:block;width:100%;margin-top:8px;border:1px solid var(--ok);border-radius:10px;font-size:13px}
+.pk-stamp strong{animation:stamp .5s ease-out}

@@ -8,7 +8,7 @@ let state;
       normalize: d => ({ state: normalizeState(d.state), group: d.group }),
       snapshot: (label, force) => ({ key: `${STORAGE_KEY}_${label}_${Date.now()}`, raw: JSON.stringify(force ? { ...rawData.state, group: rawData.group } : { ...state, group }) }),
       restore: old => { state = normalizeState(old.state); group = old.group; document.querySelectorAll('dialog[open]').forEach(x => x.close()); render(); },
-      publish: next => { state = next.state; group = next.group; excluded.clear(); KippuStatus.set('READY'); render(); },
+      publish: next => { state = next.state; group = next.group; KippuStatus.set('READY'); render(); },
       toast: (...a) => showToast(...a)
     });
     const { persist, commit } = appStore;

@@ -3,7 +3,7 @@
 <head>
   <meta name="app-version" content="2.3.0-rc.3" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
 
   <!-- Favicon #03 Notched K-Mark (Tab Browser & Shortcut) -->
@@ -32,6 +32,7 @@
   </style>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="stylesheet" href="theme.css" />
 </head>
 <body class="bg-paper text-basalt dark:bg-darkBg dark:text-paper font-sans antialiased transition-colors duration-200">
 
@@ -84,88 +85,61 @@
 
       <!-- VIEW: PACK (CALCULATOR) -->
       <section id="view-pack" class="hidden space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Kalkulator Berat</p>
-            <button onclick="document.getElementById('pack-items-list').scrollIntoView()" class="text-xs border rounded-lg px-3">Checklist</button>
-            <select id="active-trip-select" onchange="setActiveTrip(this.value)" class="font-display font-bold text-lg bg-transparent border-none outline-none focus:ring-0 p-0 max-w-[230px] truncate cursor-pointer"></select>
+        <div class="pk-head">
+          <div class="pk-trip">
+            <select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih trip" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
+            <span id="pk-code"></span>
           </div>
-          <button onclick="shareActiveTrip()" class="font-mono text-[11px] border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 shrink-0">
-            Share ↗
-          </button>
+          <button onclick="shareActiveTrip()" class="text-xs border rounded-lg px-3 shrink-0">Bagikan ↗</button>
+        </div>
+        <div class="pk-seg" role="group" aria-label="Mode Pack">
+          <button type="button" data-mode-pack="plan" aria-pressed="true">Rencana</button>
+          <button type="button" data-mode-pack="check" aria-pressed="false">Checklist</button>
         </div>
 
-        <!-- Weight Summary Card -->
-        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-3">
-          <div class="flex items-start justify-between">
+        <div id="pk-summary" class="bg-white border rounded-xl p-4 space-y-3">
+          <div class="pk-row">
             <div>
-              <p class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Base Weight</p>
-              <div class="flex items-baseline gap-2">
-                <span id="stat-base-weight" class="font-mono font-semibold text-2xl tabular-nums">0 g</span>
-                <span id="stat-ul-badge" class="hidden font-mono text-[10px] bg-mint/15 text-mint px-1.5 py-0.5 rounded uppercase">≤5 kg ✓</span>
-              </div>
+              <p class="font-mono text-[10px] text-slateMist">BASE WEIGHT</p>
+              <span id="stat-base-weight" class="font-mono font-semibold">0 g</span> <span id="pk-delta" hidden></span>
+              <p id="pk-level"></p>
             </div>
             <div class="text-right">
-              <p class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Total Pack</p>
-              <span id="stat-total-weight" class="font-mono font-medium text-base tabular-nums text-slateMist">0 g</span>
-              <p class="font-mono text-[10px] text-slateMist">Skin-Out <span id="stat-skin">0 g</span></p>
+              <span id="stat-ul-badge" class="hidden font-mono text-[11px] px-2 py-1 rounded"></span>
+              <p class="font-mono text-[10px] text-slateMist mt-2">TOTAL PACK <span id="stat-total-weight">0 g</span></p>
             </div>
           </div>
-
-          <!-- Horizontal Stacked Bar -->
-          <div class="w-full h-3 bg-paper dark:bg-darkBg rounded-full overflow-hidden flex">
-            <div id="bar-base" class="h-full bg-moss transition-all duration-300" style="width: 0%"></div>
-            <div id="bar-worn" class="h-full bg-slateMist transition-all duration-300" style="width: 0%"></div>
-            <div id="bar-consumable" class="h-full bg-amberSun transition-all duration-300" style="width: 0%"></div>
+          <dl class="pk-cols font-mono">
+            <div><dt>WORN</dt><dd id="legend-worn">0 g</dd></div>
+            <div><dt>CONS</dt><dd id="legend-consumable">0 g</dd></div>
+            <div><dt>SKIN-OUT</dt><dd id="stat-skin">0 g</dd></div>
+          </dl>
+          <div class="w-full h-2 rounded-full overflow-hidden flex">
+            <div id="bar-base" class="h-full bg-moss"></div><div id="bar-worn" class="h-full bg-slateMist"></div><div id="bar-consumable" class="h-full bg-amberSun"></div>
           </div>
-
-          <!-- Legend -->
-          <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-[10px] tabular-nums">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-moss shrink-0"></span>
-              <div>
-                <div class="text-slateMist uppercase">Base</div>
-                <div id="legend-base" class="font-medium">0 g</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-slateMist shrink-0"></span>
-              <div>
-                <div class="text-slateMist uppercase">Worn</div>
-                <div id="legend-worn" class="font-medium">0 g</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amberSun shrink-0"></span>
-              <div>
-                <div class="text-slateMist uppercase">Consumable</div>
-                <div id="legend-consumable" class="font-medium">0 g</div>
-              </div>
-            </div>
+          <span id="legend-base" hidden></span>
+          <div class="pk-row items-center">
+            <label for="target-input" class="font-mono text-[10px] text-slateMist">TARGET BASE (<span id="target-unit">kg</span>)</label>
+            <input id="target-input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 rounded-lg border bg-transparent text-right font-mono">
           </div>
+          <p id="target-error" role="alert" class="text-ember text-xs"></p>
+          <progress id="target-bar" max="100" value="0" aria-label="Base dibanding target"></progress>
+          <p id="target-status"></p>
+          <p id="preview-note" class="font-mono text-xs hidden"></p>
         </div>
 
-        <!-- Target, progres packing, barang terberat -->
-        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-3 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <label for="target-input" class="font-mono text-[10px] text-slateMist uppercase">Target Base (<span id="target-unit">kg</span>)</label>
-            <input id="target-input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 py-1 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-right" />
-          </div>
-          <p id="target-error" role="alert" class="text-ember text-xs w-full"></p>
-          <p id="target-status" class="font-mono"></p>
-          <progress id="target-bar" max="100" value="0" class="w-full h-2 accent-moss" aria-label="Base dibanding target"></progress>
-          <p id="preview-note" class="font-mono text-amberSun hidden"></p>
+        <div class="bg-white border rounded-xl p-4 space-y-3 text-xs">
           <div>
             <p id="pack-progress-text" class="font-mono mb-1"></p>
-            <div class="h-2 rounded-full overflow-hidden bg-paper dark:bg-darkBg"><div id="pack-progress" class="h-full bg-mint transition-all duration-300" style="width:0%"></div></div>
+            <div class="h-3 rounded-full overflow-hidden bg-paper border"><div id="pack-progress" class="h-full" style="width:0%"></div></div>
           </div>
-          <div>
-            <p class="font-mono text-[10px] text-slateMist uppercase mb-1">3 Terberat (Base)</p>
-            <ol id="top-heavy" class="space-y-1"></ol>
+          <div class="pk-plan">
+            <div class="pk-row items-center"><p class="font-mono text-[10px] text-slateMist">3 TERBERAT (BASE)</p><button type="button" id="pk-cut">Pangkas beban ›</button></div>
+            <ol id="top-heavy"></ol>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4">
+        <div class="pk-plan bg-white border rounded-xl p-4">
           <h3 class="font-display font-bold text-sm mb-2">Base per kategori</h3>
           <div id="donut"></div>
         </div>
@@ -175,6 +149,8 @@
           <h3 class="font-mono text-xs uppercase tracking-wider text-slateMist">Checklist Isi Tas</h3>
           <button onclick="switchTab('locker')" class="font-mono text-xs text-ember font-medium">+ Tambah dari Locker</button>
         </div>
+
+        <div id="pk-ready" hidden><strong>PACK READY</strong><button type="button" onclick="shareActiveTrip()">Bagikan Manifest</button></div>
 
         <div id="pack-items-list" style="scroll-margin-top:5rem" class="space-y-2"></div>
       </section>
@@ -187,8 +163,8 @@
             <h2 class="font-display font-bold text-xl">Locker</h2>
           </div>
           <div class="flex gap-2">
-            <button onclick="simulateQrScan()" class="border border-[#D5DDD8] dark:border-white/15 font-mono text-[11px] px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5" title="Simulasi Scan QR KIPPU">
-              Scan QR
+            <button onclick="simulateQrScan()" class="border border-[#D5DDD8] dark:border-white/15 font-mono text-[11px] px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5" title="Simulasi Pindai QR KIPPU">
+              Pindai QR
             </button>
             <button onclick="openGearModal()" class="bg-basalt dark:bg-paper text-paper dark:text-basalt font-medium text-xs px-3 py-2 rounded-lg active:scale-95 transition">
               + Gear
@@ -223,11 +199,11 @@
           <div class="p-4 flex items-center justify-between">
             <div>
               <p class="font-medium text-sm">Backup Data</p>
-              <p class="text-xs text-slateMist">Export atau pulihkan data (JSON)</p>
+              <p class="text-xs text-slateMist">Ekspor atau pulihkan data (JSON)</p>
             </div>
             <div class="flex gap-2 shrink-0">
-              <button onclick="exportData()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Export</button>
-              <button onclick="document.getElementById('import-file').click()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Import</button>
+              <button onclick="exportData()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Ekspor</button>
+              <button onclick="document.getElementById('import-file').click()" class="font-mono text-xs border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">Impor</button>
               <input id="import-file" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
             </div>
           </div>
@@ -286,6 +262,8 @@
       </div>
     </nav>
 
+    <div id="pk-hud" hidden></div>
+
     <!-- Toast Notification -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-basalt dark:bg-paper text-paper dark:text-basalt font-mono text-xs px-4 py-2 rounded-lg shadow-lg"></div>
 
@@ -317,7 +295,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="font-mono text-[10px] uppercase text-slateMist">Berat (gram)</label>
-              <input id="gear-weight" type="number" min="1" required placeholder="240" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-sm" />
+              <input inputmode="decimal" id="gear-weight" type="number" min="1" required placeholder="240" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-sm" />
             </div>
             <div>
               <label class="font-mono text-[10px] uppercase text-slateMist">Tipe Beban</label>
@@ -386,6 +364,9 @@
   <script src="ui.js"></script>
   <script src="render.js"></script>
   <script src="forms.js"></script>
+  <script src="pack-view.js"></script>
+  <script src="checklist.js"></script>
+  <script src="trip-cards.js"></script>
   <script src="extras.js"></script>
   <script src="bootstrap.js"></script>
   <script src="links.js"></script>

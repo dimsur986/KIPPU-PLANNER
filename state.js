@@ -22,6 +22,26 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // Migrasi data lama (items: ['g1']) ke [{ id, qty }] sekaligus membersihkan data tidak valid
+    // Kode trip (mis. DHR-01): dibuat sekali, unik, lalu ikut tersimpan
+    function assignTripCodes(trips) {
+      const used = new Set();
+      let changed = false;
+      const missing = trips.filter(t => {
+        if (!/^[A-Z0-9]{1,3}-\d{2,3}$/.test(t.code) || used.has(t.code)) return true;
+        used.add(t.code);
+        return false;
+      });
+      missing.forEach(t => {
+        const prefix = (String(t.name).toUpperCase().match(/[A-Z0-9]+/g) || ['TRP']).map(w => w[0]).join('').slice(0, 3);
+        let n = 1, code;
+        do code = `${prefix}-${String(n++).padStart(2, '0')}`; while (used.has(code));
+        used.add(code);
+        t.code = code;
+        changed = true;
+      });
+      return changed;
+    }
+
     function normalizeState(raw) {
       const isObj = v => v && typeof v === 'object';
       const gear = (Array.isArray(raw?.gear) ? raw.gear : []).filter(g => isObj(g) && g.id).map(g => ({
@@ -35,9 +55,11 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
       const known = new Set(gear.map(g => g.id));
       const trips = (Array.isArray(raw?.trips) ? raw.trips : []).filter(isObj).map((t, n) => {
         const items = new Map();
+        const ghosted = new Set();
         const packed = new Set(), override = new Map(), collected = new Set(), zone = new Map();
         (Array.isArray(t.items) ? t.items : []).forEach(it => {
           if (isObj(it) && it.packed) packed.add(safeId(it.id));
+          if (isObj(it) && it.ghosted) ghosted.add(safeId(it.id));
           if (isObj(it) && it.collected) collected.add(safeId(it.id));
           if (isObj(it) && ['bottom', 'core', 'quick'].includes(it.zone)) zone.set(safeId(it.id), it.zone);
           if (isObj(it) && TYPES.includes(it.typeOverride)) override.set(safeId(it.id), it.typeOverride);
@@ -49,13 +71,15 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
           id: safeId(t.id || `t_${n}`),
           name: String(t.name || 'Trip'),
           meta: String(t.meta || 'Rencana'),
+          ...(t.code && { code: String(t.code) }),
           ...(t.mountain && { mountain: String(t.mountain) }),
           ...(t.days >= 1 && { days: Math.min(14, Math.round(t.days)) }),
           ...(/^\d{4}-\d\d-\d\d$/.test(t.doneAt) && { doneAt: t.doneAt }),
           targetBase: Math.max(0, Math.round(Number(t.targetBase) || 0)),
-          items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null, ...(collected.has(id) && { collected: true }), ...(zone.has(id) && { zone: zone.get(id) }) }))
+          items: [...items].map(([id, qty]) => ({ id, qty, packed: packed.has(id), typeOverride: override.get(id) || null, ...(ghosted.has(id) && { ghosted: true }), ...(collected.has(id) && { collected: true }), ...(zone.has(id) && { zone: zone.get(id) }) }))
         };
       });
+      assignTripCodes(trips);
       const active = safeId(raw?.activeTripId);
       return {
         ...(raw?.collectionId ? { collectionId: safeId(raw.collectionId) } : {}),
@@ -64,6 +88,7 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
         swap: raw?.swap !== false,
         unit: raw?.unit === 'imperial' ? 'imperial' : 'metric',
         dark: !!raw?.dark,
+        night: !!raw?.night,
         activeTripId: trips.some(t => t.id === active) ? active : (trips[0]?.id || ''),
         gear, trips
       };
