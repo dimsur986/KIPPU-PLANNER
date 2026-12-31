@@ -33,8 +33,18 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
         document.getElementById('gear-name').value = g.name;
         document.getElementById('gear-weight').value = g.weight;
         document.getElementById('gear-type').value = g.type;
+        document.getElementById('gear-brand').value = g.brand || '';
         cat.value = g.category;
       }
+      // Checkbox "sekaligus tambahkan ke trip aktif": hanya relevan saat menambah gear baru
+      const trip = activeTrip(), addRow = document.getElementById('gear-add-trip-row'), addBox = document.getElementById('gear-add-trip');
+      addRow.hidden = !!g || !trip;
+      if (!g && trip) {
+        document.getElementById('gear-add-trip-label').textContent = `Sekaligus tambahkan ke trip aktif (${trip.name})`;
+        addBox.checked = true;
+      }
+      // Tombol Hapus Gear: hanya muncul saat mengedit gear yang sudah ada
+      document.getElementById('gear-delete-btn').hidden = !g;
       document.getElementById('modal-gear').classList.remove('hidden');
     }
     function openTripModal(id) { if (!KippuStatus.allow()) return;
@@ -63,6 +73,32 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       persist();
       render();
     }
+
+    // Drag handle Bottom Sheet Gear: geser ke bawah untuk menutup
+    (() => {
+      const handle = document.getElementById('gear-sheet-handle'), sheet = document.getElementById('gear-sheet');
+      let startY = 0, dragging = false;
+      handle.addEventListener('pointerdown', e => {
+        dragging = true; startY = e.clientY;
+        sheet.style.transition = 'none';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dy = Math.max(0, e.clientY - startY);
+        sheet.style.transform = `translateY(${dy}px)`;
+      });
+      const release = e => {
+        if (!dragging) return;
+        dragging = false;
+        const dy = Math.max(0, e.clientY - startY);
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        if (dy > 80) closeModals();
+      };
+      handle.addEventListener('pointerup', release);
+      handle.addEventListener('pointercancel', release);
+    })();
 
 
 

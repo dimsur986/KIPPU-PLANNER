@@ -85,52 +85,272 @@
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) rect(c, qx + k * px, qy + r * px, px, px, '#000000');
   }
 
-  const SIZES = { pill: [900, 280], stamp: [620, 320], micro: [540, 140] };
-  function sticker(c, d, layout, w, h) {
-    const style = val('st-ink'), ink = style === 'dark' ? DARK : PAPER;
-    if (style === 'glass') {
-      notched(c, 4, 4, w - 8, h - 8, 36); c.fillStyle = 'rgba(30,35,33,0.35)'; c.fill();
-      c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; c.stroke();
-    }
-    if (style === 'white') { c.shadowColor = 'rgba(30,35,33,0.55)'; c.shadowBlur = 12; c.shadowOffsetY = 3; }
-    const base = formatWeight(d.s.base), mono = { font: MONO }, head = { font: HEAD, weight: 700 };
-    const sim = d.sim ? ' · SIMULASI' : '';
-    if (layout === 'pill') {
-      text(c, 'KIPPU · BASE WEIGHT' + sim, 40, 70, 24, ink, { max: 440 });
-      text(c, base, 40, 190, 104, ink, { ...mono, max: 440 });
-      text(c, d.name, 40, 240, 26, ink, { ...head, max: 440 });
-      rect(c, 520, 50, 2, 180, ink);
-      [['Worn', d.s.worn], ['Cons', d.s.consumable], ['Total', d.s.total]].forEach(([k, v], i) => {
-        text(c, k, 560, 95 + i * 62, 28, ink);
-        text(c, formatWeight(v), 860, 95 + i * 62, 34, ink, { ...mono, align: 'right', max: 200 });
+  // ===== Stiker Transparan: Pin Label / Viewfinder EXIF / Majalah =====
+  const ST_COLORS = { white: PAPER, dark: DARK, terracotta: EMBER };
+  const ST_ELEMENTS = {
+    pin: [['berat', 'Berat'], ['nama', 'Nama Item'], ['totalbase', 'Total Base'], ['merek', 'Merek']],
+    exif: [['bingkai', 'Bingkai'], ['exifbar', 'EXIF Bar'], ['crosshair', 'Crosshair'], ['koordinat', 'Koordinat']],
+    mag: [['masthead', 'Masthead'], ['noedisi', 'No. Edisi'], ['skinout', 'Skin-Out'], ['tanggal', 'Tanggal']],
+  };
+  const ST_DEFAULT_EL = {
+    pin: new Set(['berat', 'nama', 'totalbase']),
+    exif: new Set(['bingkai', 'exifbar']),
+    mag: new Set(['masthead', 'noedisi', 'skinout', 'tanggal']),
+  };
+  let stPreset = 'pin', stColor = 'white', stStyle = 'shadow', stDual = 'overlay';
+  let stEl = { pin: new Set(ST_DEFAULT_EL.pin), exif: new Set(ST_DEFAULT_EL.exif), mag: new Set(ST_DEFAULT_EL.mag) };
+  let stPhoto = null, stPhotoUrl = null, stPins = [], stXform = { x: 0, y: 0, scale: 1 };
+  let stDragPin = null, stDragMode = null, stPanStart = null;
+
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  // Mengaktifkan bayangan ("Shadow") atau tinta pudar sebelum menggambar elemen berwarna
+  function inkOn(c) {
+    if (stStyle === 'shadow') { c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 10; c.shadowOffsetY = 3; }
+    c.globalAlpha = stStyle === 'pudar' ? .72 : 1;
+  }
+  function inkOff(c) { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; c.globalAlpha = 1; }
+  // Backing kaca tipis di belakang blok teks (hanya saat gaya "Kaca tipis" aktif)
+  function glassBacking(c, x, y, w, h) {
+    if (stStyle !== 'glass') return;
+    const onDark = stColor !== 'dark';
+    c.fillStyle = onDark ? 'rgba(30,35,33,.4)' : 'rgba(255,255,255,.55)';
+    c.strokeStyle = onDark ? 'rgba(255,255,255,.22)' : 'rgba(30,35,33,.18)';
+    c.lineWidth = 1.5;
+    roundRectPath(c, x, y, w, h, 14); c.fill(); c.stroke();
+  }
+  function stickerSize(d) {
+    if (stPhoto) { const w = 1080, h = Math.round(w * stPhoto.height / stPhoto.width); return [w, Math.max(720, Math.min(1920, h))]; }
+    return [1080, 1920];
+  }
+
+  function drawPinBadge(c, w, h, d, ink) {
+    if (!stEl.pin.has('totalbase')) return;
+    const label = `BASE ${formatWeight(d.s.base)}`, pad = 22;
+    c.font = `700 30px ${MONO}`; const tw = c.measureText(label).width;
+    const bw = tw + pad * 2 + 34, bh = 58, bx = w - bw - 40, by = h - bh - 40;
+    glassBacking(c, bx, by, bw, bh);
+    inkOn(c); dot(c, bx + 28, by + bh / 2, 8, EMBER); inkOff(c);
+    inkOn(c); text(c, label, bx + 46, by + bh / 2 + 10, 28, ink, { font: MONO, max: bw - 60 }); inkOff(c);
+  }
+
+  // Pin Label: hanya menggambar overlay transparan (pin + leader line + label); fotonya sendiri
+  // cuma dipakai sebagai latar pratinjau / saat "Simpan Foto + Stiker" dipilih.
+  function drawPin(c, w, h, d) {
+    const ink = ST_COLORS[stColor], lead = stColor === 'dark' ? DARK : PAPER;
+    const trip = d.trip, lookup = new Map(tripLines(trip).map(l => [l.g.id, l]));
+    stPins.forEach(p => {
+      const line = lookup.get(p.gearId);
+      if (!line) return;
+      const x = p.x * w, y = p.y * h, lx = p.lx * w, ly = p.ly * h;
+      c.strokeStyle = lead; c.lineWidth = 3; c.globalAlpha = stStyle === 'pudar' ? .72 : .9;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(lx, ly); c.stroke(); c.globalAlpha = 1;
+      inkOn(c); dot(c, x, y, 12, EMBER); dot(c, x, y, 4, PAPER); inkOff(c);
+      const parts = [];
+      if (stEl.pin.has('nama')) parts.push(line.g.name);
+      if (stEl.pin.has('berat')) parts.push(formatWeight(line.g.weight * line.qty));
+      if (stEl.pin.has('merek') && line.g.brand) parts.push(line.g.brand);
+      const label = parts.join(' • ') || line.g.name;
+      c.font = `600 26px ${BODY}`; const tw = Math.min(460, c.measureText(label).width);
+      const bw = tw + 36, bh = 56, bx = lx > w / 2 ? lx - bw : lx, by = ly - bh / 2;
+      glassBacking(c, bx, by, bw, bh);
+      inkOn(c); text(c, label, bx + 18, by + bh / 2 + 9, 26, ink, { max: bw - 36 }); inkOff(c);
+    });
+    drawPinBadge(c, w, h, d, ink);
+  }
+
+  // Viewfinder EXIF: bingkai kamera + EXIF bar, selalu full-bleed (tidak bisa digeser/zoom)
+  function drawExif(c, w, h, d) {
+    const ink = ST_COLORS[stColor];
+    inkOn(c); c.strokeStyle = ink; c.lineWidth = 6;
+    if (stEl.exif.has('bingkai')) {
+      const m = 56, n = 64;
+      [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+        c.beginPath(); c.moveTo(x, y + n * sy); c.lineTo(x, y); c.lineTo(x + n * sx, y); c.stroke();
       });
-      dot(c, 860, 36, 10, EMBER);
-    } else if (layout === 'stamp') {
-      c.strokeStyle = ink; c.lineWidth = 3; notched(c, 20, 20, w - 40, h - 40, 44); c.stroke();
-      text(c, 'KIPPU' + sim, 52, 82, 34, ink, { ...head, max: 440 });
-      text(c, d.name, 52, 128, 28, ink, { max: 510 });
-      text(c, base, 52, 238, 92, ink, { ...mono, max: 510 });
-      text(c, 'BASE WEIGHT', 52, 274, 20, ink);
-      dot(c, 540, 92, 14, EMBER);
-    } else {
-      dot(c, 30, 70, 9, EMBER);
-      text(c, `KIPPU | BASE: ${base} | ${d.meta}${sim}`, 52, 80, 30, ink, { ...mono, max: 464 });
     }
+    if (stEl.exif.has('crosshair')) {
+      c.lineWidth = 3; const cx = w / 2, cy = h / 2, s = 26;
+      c.beginPath(); c.moveTo(cx - s, cy); c.lineTo(cx + s, cy); c.moveTo(cx, cy - s); c.lineTo(cx, cy + s); c.stroke();
+    }
+    inkOff(c);
+    inkOn(c); dot(c, 96, 88, 9, EMBER);
+    text(c, `KIPPU • ${d.trip.code || d.trip.id.slice(0, 6).toUpperCase()}`, 118, 97, 26, ink, { font: MONO, max: w - 200 });
+    inkOff(c);
+    if (stEl.exif.has('exifbar')) {
+      const bars = [
+        ['BASE', formatWeight(d.s.base)], ['WORN', formatWeight(d.s.worn)], ['CONS', formatWeight(d.s.consumable)],
+        ['LIMIT', d.trip.targetBase ? `≤${formatWeight(d.trip.targetBase)}${d.s.base <= d.trip.targetBase ? ' ✓' : ''}` : '—'],
+      ];
+      if (stEl.exif.has('koordinat')) { const coord = document.getElementById('st-coords')?.value.trim(); if (coord) bars.push(['LOC', coord]); }
+      const barY = h - 150, barH = 100, n = bars.length, colW = (w - 112) / n;
+      glassBacking(c, 56, barY, w - 112, barH);
+      bars.forEach(([k, v], i) => {
+        const x = 56 + i * colW + 28;
+        inkOn(c);
+        text(c, k, x, barY + 36, 20, ink, { font: MONO, max: colW - 40 });
+        text(c, v, x, barY + 72, 30, ink, { font: MONO, max: colW - 40 });
+        inkOff(c);
+        if (i) { c.strokeStyle = ink; c.globalAlpha = .4; c.lineWidth = 2; c.beginPath(); c.moveTo(56 + i * colW, barY + 18); c.lineTo(56 + i * colW, barY + barH - 18); c.stroke(); c.globalAlpha = 1; }
+      });
+    }
+  }
+
+  // Majalah: tipografi editorial penuh, grupnya bisa digeser & diperbesar (stXform)
+  function drawMag(c, w, h, d) {
+    const ink = ST_COLORS[stColor];
+    c.save(); c.translate(w / 2 + stXform.x, h / 2 + stXform.y); c.scale(stXform.scale, stXform.scale); c.translate(-w / 2, -h / 2);
+    if (stEl.mag.has('noedisi')) {
+      let n = 0; for (const ch of d.trip.id) n = (n * 31 + ch.charCodeAt(0)) % 90 + 1;
+      inkOn(c); text(c, `ISSUE ${String(n).padStart(2, '0')} • GEAR LOG • ${d.trip.code || ''}`, w * .08, h * .1, 22, ink, { font: MONO, max: w * .84 }); inkOff(c);
+    }
+    if (stEl.mag.has('masthead')) {
+      inkOn(c); c.font = `700 ${Math.min(220, w * .19)}px ${HEAD}`;
+      text(c, 'KIPPU', w / 2, h * .32, Math.min(220, w * .19), ink, { font: HEAD, weight: 700, align: 'center', max: w * .9 });
+      inkOff(c);
+    }
+    if (stEl.mag.has('tanggal')) { inkOn(c); text(c, today().replace(/-/g, '.'), w * .92, h * .1, 22, ink, { font: MONO, align: 'right' }); inkOff(c); }
+    const by = h * .82, bw = w * .5;
+    glassBacking(c, w * .06, by - 14, bw, h * .16);
+    inkOn(c);
+    c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(w * .08, by); c.lineTo(w * .08 + bw - 40, by); c.stroke();
+    text(c, d.name, w * .08, by + 40, 30, ink, { font: HEAD, weight: 600, max: bw - 40 });
+    text(c, formatWeight(d.s.base), w * .08, by + 120, 92, ink, { font: MONO, max: bw - 40 });
+    text(c, 'ULTRALIGHT BASE WEIGHT', w * .08, by + 150, 18, ink, { max: bw - 40 });
+    inkOff(c);
+    const ok = d.trip.targetBase ? d.s.base <= d.trip.targetBase : d.s.base > 0 && d.s.base <= 5000;
+    const limit = d.trip.targetBase ? formatWeight(d.trip.targetBase) : '5 kg';
+    const pillW = 220, pillX = w * .94 - pillW, pillY = by - 10;
+    c.fillStyle = EMBER; roundRectPath(c, pillX, pillY, pillW, 54, 27); c.fill();
+    text(c, `${ok ? '≤' + limit + ' ✓' : '>' + limit}`, pillX + pillW / 2, pillY + 36, 24, PAPER, { align: 'center', max: pillW - 24 });
+    if (stEl.mag.has('skinout')) { inkOn(c); text(c, `SKIN-OUT ${formatWeight(d.s.skinOut)}`, w * .94, pillY + 88, 22, ink, { font: MONO, align: 'right' }); inkOff(c); }
+    c.restore();
   }
 
   function draw() {
     if (mode === 'klasik' || !KippuStatus.allow()) return;
-    const d = data(), isTicket = mode === 'ticket', layout = val('st-layout');
-    const [w, h] = isTicket ? [1080, 1920] : SIZES[layout];
+    const d = data();
+    if (mode === 'ticket') {
+      canvas.width = 1080; canvas.height = 1920;
+      ticket(canvas.getContext('2d'), d);
+      canvas.dataset.file = `kippu-${slugOf(d.trip.name)}-ticket.png`;
+      canvas.style.background = '';
+      blob = new Promise(done => canvas.toBlob(done, 'image/png'));
+      return;
+    }
+    const [w, h] = stickerSize(d);
     canvas.width = w; canvas.height = h;
     const c = canvas.getContext('2d');
-    isTicket ? ticket(c, d) : sticker(c, d, layout, w, h);
-    const slug = d.trip.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip';
-    canvas.dataset.file = `kippu-${slug}-${isTicket ? 'ticket' : 'sticker-' + layout}.png`;
+    c.clearRect(0, 0, w, h);
+    if (stPreset === 'pin') drawPin(c, w, h, d);
+    else if (stPreset === 'exif') drawExif(c, w, h, d);
+    else drawMag(c, w, h, d);
+    canvas.dataset.file = `kippu-${slugOf(d.trip.name)}-stiker-${stPreset}.png`;
     blob = new Promise(done => canvas.toBlob(done, 'image/png'));
     const bg = val('st-bg');
-    canvas.style.background = isTicket ? '' : bg === 'dark' ? '#26382F' : bg === 'light' ? '#DCE5E8'
+    canvas.style.background = bg === 'photo' && stPhotoUrl ? `center / cover url(${stPhotoUrl})`
+      : bg === 'dark' ? '#26382F' : bg === 'light' ? '#DCE5E8'
       : 'repeating-conic-gradient(#999 0 25%, #ccc 0 50%) 0 0 / 20px 20px';
+    document.getElementById('st-hint').hidden = mode !== 'sticker' || stPreset !== 'pin' || stPins.length > 0 || !stPhoto;
+  }
+  const slugOf = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip';
+
+  // ===== Interaksi preview: pin tap, drag titik/label, geser+zoom grup Majalah =====
+  function canvasPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+  function openPinPicker(x, y) {
+    const trip = activeTrip(), lines = tripLines(trip);
+    if (!lines.length) return showToast('Trip belum berisi gear untuk di-pin.');
+    openDialog('Pilih gear untuk pin');
+    lines.forEach(l => addEl('button', `${l.g.name} • ${formatWeight(l.g.weight * l.qty)}`, shareDialog, () => {
+      stPins.push({ gearId: l.g.id, x, y, lx: Math.min(.92, Math.max(.08, x + (x > .5 ? -.16 : .16))), ly: Math.max(.08, y - .1) });
+      shareDialog.close(); draw();
+    }));
+  }
+  function hitPin(px, py) {
+    const r = 16 / canvas.getBoundingClientRect().width;
+    for (let i = stPins.length - 1; i >= 0; i--) {
+      const p = stPins[i];
+      if (Math.hypot(px - p.lx, py - p.ly) < r * 1.6) return { pin: p, part: 'label' };
+      if (Math.hypot(px - p.x, py - p.y) < r) return { pin: p, part: 'dot' };
+    }
+    return null;
+  }
+  function stagePointerDown(e) {
+    if (mode !== 'sticker') return;
+    const { x, y } = canvasPoint(e);
+    if (stPreset === 'pin') {
+      const hit = hitPin(x, y);
+      if (hit) { stDragPin = hit.pin; stDragMode = hit.part; canvas.setPointerCapture(e.pointerId); return; }
+      if (!stPhoto) return showToast('Unggah foto flat-lay dulu untuk memasang pin.');
+      return openPinPicker(x, y);
+    }
+    if (stPreset === 'mag') { stPanStart = { x: e.clientX, y: e.clientY, ox: stXform.x, oy: stXform.y }; canvas.setPointerCapture(e.pointerId); }
+  }
+  function stagePointerMove(e) {
+    if (stDragPin) {
+      const { x, y } = canvasPoint(e);
+      if (stDragMode === 'dot') { stDragPin.x = Math.min(.96, Math.max(.04, x)); stDragPin.y = Math.min(.96, Math.max(.04, y)); }
+      else { stDragPin.lx = Math.min(.96, Math.max(.04, x)); stDragPin.ly = Math.min(.96, Math.max(.04, y)); }
+      draw();
+    } else if (stPanStart) {
+      stXform.x = stPanStart.ox + (e.clientX - stPanStart.x); stXform.y = stPanStart.oy + (e.clientY - stPanStart.y);
+      draw();
+    }
+  }
+  function stagePointerUp() { stDragPin = null; stDragMode = null; stPanStart = null; }
+  function zoomMag(mult) { stXform.scale = Math.min(2.5, Math.max(.5, mult ? stXform.scale * mult : 1)); if (!mult) stXform.x = stXform.y = 0; draw(); }
+
+  function setPreset(next) {
+    stPreset = next;
+    box.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === next));
+    box.querySelector('#st-elements').innerHTML = ST_ELEMENTS[next].map(([v, t]) =>
+      `<button type="button" class="lk-chip" data-el="${v}" aria-pressed="${stEl[next].has(v)}">${t}</button>`).join('');
+    box.querySelector('#st-elements').querySelectorAll('[data-el]').forEach(b => b.onclick = () => {
+      stEl[next].has(b.dataset.el) ? stEl[next].delete(b.dataset.el) : stEl[next].add(b.dataset.el);
+      b.setAttribute('aria-pressed', stEl[next].has(b.dataset.el));
+      box.querySelector('#st-coords').classList.toggle('hidden', !(next === 'exif' && stEl.exif.has('koordinat')));
+      draw();
+    });
+    box.querySelector('#st-coords').classList.toggle('hidden', !(next === 'exif' && stEl.exif.has('koordinat')));
+    box.querySelector('#st-zoom').hidden = next !== 'mag';
+    box.querySelector('#st-dual').hidden = !stPhoto;
+    draw();
+  }
+
+  function chipGroup(box2, group, getVal, setVal) {
+    box2.querySelectorAll(`[data-group="${group}"] button`).forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.value === getVal());
+      b.onclick = () => { setVal(b.dataset.value); box2.querySelectorAll(`[data-group="${group}"] button`).forEach(x => x.setAttribute('aria-pressed', x.dataset.value === b.dataset.value)); draw(); };
+    });
+  }
+
+  async function pickStPhoto(file) {
+    try {
+      stPhoto = file ? await createImageBitmap(file) : null;
+      if (stPhotoUrl) URL.revokeObjectURL(stPhotoUrl);
+      stPhotoUrl = file ? URL.createObjectURL(file) : null;
+    } catch { stPhoto = null; stPhotoUrl = null; showToast('Foto gagal dibaca.'); }
+    box.querySelector('#st-dual').hidden = !stPhoto;
+    const bgSel = box.querySelector('#st-bg');
+    if (stPhoto && [...bgSel.options].some(o => o.value === 'photo')) bgSel.value = 'photo';
+    draw();
+  }
+
+  async function exportBlob() {
+    const b = await blob;
+    if (!b) return null;
+    if (mode !== 'sticker' || stDual !== 'combo' || !stPhoto) return b;
+    const pc = document.createElement('canvas'); pc.width = canvas.width; pc.height = canvas.height;
+    const pctx = pc.getContext('2d');
+    const scale = Math.max(pc.width / stPhoto.width, pc.height / stPhoto.height), sw = pc.width / scale, sh = pc.height / scale;
+    pctx.drawImage(stPhoto, (stPhoto.width - sw) / 2, (stPhoto.height - sh) / 2, sw, sh, 0, 0, pc.width, pc.height);
+    pctx.drawImage(canvas, 0, 0);
+    return new Promise(res => pc.toBlob(res, 'image/png'));
   }
 
   function setMode(next) {
@@ -138,13 +358,14 @@
     const classic = next === 'klasik';
     ticketBox().firstElementChild.hidden = !classic;
     box.querySelector('#st-panel').hidden = classic;
+    box.querySelector('#st-hint').hidden = next !== 'sticker';
     box.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== next; });
     box.querySelectorAll('[data-mode]').forEach(b => {
       const on = b.dataset.mode === next;
       b.setAttribute('aria-pressed', on);
       b.style.cssText = on ? `background:${MOSS};color:${PAPER}` : '';
     });
-    draw();
+    if (next === 'sticker') setPreset(stPreset); else draw();
   }
 
   function copy() {
@@ -152,36 +373,84 @@
     const fail = () => showToast('Salin gambar gagal. Pakai Unduh PNG.');
     if (!navigator.clipboard?.write || !window.ClipboardItem) return fail();
     // Promise diberikan langsung agar Safari masih menganggapnya bagian dari ketukan
-    const png = (async () => { const b = await blob; if (!b || !await KippuStatus.fresh()) throw new Error(); return b; })();
+    const png = (async () => { const b = await exportBlob(); if (!b || !await KippuStatus.fresh()) throw new Error(); return b; })();
     navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).then(() => showToast('Stiker disalin.'), fail);
+  }
+
+  async function shareSticker() {
+    if (!await KippuStatus.fresh()) return;
+    const b = await exportBlob();
+    if (!b) return showToast('Gagal membuat PNG.');
+    const file = new File([b], canvas.dataset.file || 'kippu-stiker.png', { type: 'image/png' });
+    if (!navigator.canShare?.({ files: [file] })) return showToast('Berbagi tidak didukung. Pakai Unduh PNG.');
+    await navigator.share({ files: [file] }).catch(() => {});
   }
 
   const field = 'w-full min-h-[44px] rounded-lg border px-3 bg-transparent dark:bg-darkCard';
   const select = (id, label, options, only) => `<label class="block"${only ? ` data-only="${only}"` : ''}>${label}<select id="${id}" class="${field}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const chips = (group, options) => `<div class="lk-chips" data-group="${group}">${options.map(([v, t]) => `<button type="button" data-value="${v}" class="lk-chip">${t}</button>`).join('')}</div>`;
+  const PRESETS = [['pin', 'Pin Label'], ['exif', 'Viewfinder EXIF'], ['mag', 'Majalah']];
 
   window.shareActiveTrip = async () => {
     await openClassic();
     if (!ticketBox().querySelector('#tk-canvas') || !activeTrip()) return;
     box?.remove();
     box = document.createElement('div');
-    box.className = 'space-y-2 text-xs mb-2';
-    box.innerHTML = `<div class="grid grid-cols-3 gap-2">${[['klasik', 'Klasik'], ['ticket', 'Ticket 9:16'], ['sticker', 'Sticker PNG']]
+    box.className = 'space-y-3 text-xs mb-2';
+    box.innerHTML = `<div class="grid grid-cols-3 gap-2">${[['klasik', 'Klasik'], ['ticket', 'Kartu 9:16'], ['sticker', 'Stiker Transparan']]
       .map(([m, t]) => `<button type="button" data-mode="${m}" class="${field}">${t}</button>`).join('')}</div>
-      <div id="st-panel" class="space-y-2">
+      <div id="st-panel" class="space-y-3">
       ${select('st-theme', 'Tema', [['paper', 'Paper Light'], ['night', 'Night Camp']], 'ticket')}
-      ${select('st-layout', 'Layout', [['pill', 'Hero Stat Pill'], ['stamp', 'Spec-Tag Stamp'], ['micro', 'Micro-Tag']], 'sticker')}
-      ${select('st-ink', 'Warna teks', [['white', 'Ink White'], ['dark', 'Ink Dark'], ['glass', 'Glass Pill']], 'sticker')}
-      ${select('st-bg', 'Latar pratinjau (tidak ikut diekspor)', [['none', 'Transparan'], ['dark', 'Simulasi Gelap'], ['light', 'Simulasi Terang']], 'sticker')}
-      <canvas id="st-canvas" class="mx-auto max-h-[55vh] max-w-full" role="img" aria-label="Pratinjau gambar ekspor"></canvas>
-      <button type="button" id="st-copy" data-only="sticker" class="${field}">Salin Stiker</button></div>`;
+      <div id="st-sticker-only" data-only="sticker" class="space-y-3">
+        <div class="st-presets grid grid-cols-3 gap-2">${PRESETS.map(([v, t]) => `<button type="button" data-preset="${v}" class="lk-chip st-preset-card">${t}</button>`).join('')}</div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block">Foto flat-lay (opsional)<input id="st-photo" type="file" accept="image/*" class="${field} py-2"></label>
+          ${select('st-bg', 'Latar pratinjau', [['grid', 'Grid'], ['dark', 'Gelap'], ['light', 'Terang'], ['photo', 'Foto']])}
+        </div>
+        <div><p class="font-mono text-[10px] uppercase text-slateMist">Warna</p>${chips('color', [['white', 'Putih'], ['dark', 'Gelap'], ['terracotta', 'Terracotta']])}</div>
+        <div><p class="font-mono text-[10px] uppercase text-slateMist">Gaya</p>${chips('style', [['shadow', 'Shadow'], ['pudar', 'Tinta pudar'], ['glass', 'Kaca tipis']])}</div>
+        <div><p class="font-mono text-[10px] uppercase text-slateMist">Elemen</p><div id="st-elements" class="lk-chips"></div></div>
+        <input id="st-coords" type="text" maxlength="60" placeholder="Koordinat / lokasi (opsional)" class="${field} hidden" />
+        <div id="st-zoom" class="flex gap-2" hidden>
+          <button type="button" id="st-zoom-out" class="${field}">− Perkecil</button>
+          <button type="button" id="st-zoom-reset" class="${field}">Reset</button>
+          <button type="button" id="st-zoom-in" class="${field}">+ Perbesar</button>
+        </div>
+        <div id="st-dual" class="lk-chips" hidden>${chips('dual', [['overlay', 'PNG Transparan saja'], ['combo', 'Simpan Foto + Stiker']])}</div>
+      </div>
+      <div class="relative">
+        <p id="st-hint" class="lk-pill" style="position:absolute;top:8px;left:8px;z-index:2" hidden>Ketuk gear untuk pin</p>
+        <canvas id="st-canvas" class="mx-auto max-h-[55vh] max-w-full touch-none" role="img" aria-label="Pratinjau stiker"></canvas>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="st-copy" data-only="sticker" class="${field} bg-ember text-white border-ember">Salin Stiker</button>
+        <button type="button" id="st-download2" data-only="sticker" class="${field}">Unduh PNG</button>
+        <button type="button" id="st-share" data-only="sticker" class="${field}">↗ Bagikan</button>
+      </div></div>`;
     // Ditaruh di akhir agar tiket lama tetap anak pertama; urutan tampil diatur CSS
     ticketBox().append(box);
     ticketBox().style.cssText = 'display:flex;flex-direction:column';
     box.style.order = '-1';
     canvas = box.querySelector('#st-canvas');
     box.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
-    box.querySelectorAll('select').forEach(s => { s.onchange = draw; });
+    box.querySelectorAll('#st-theme, #st-bg').forEach(s => { s.onchange = draw; });
+    box.querySelectorAll('[data-preset]').forEach(b => { b.onclick = () => setPreset(b.dataset.preset); });
+    chipGroup(box, 'color', () => stColor, v => stColor = v);
+    chipGroup(box, 'style', () => stStyle, v => stStyle = v);
+    chipGroup(box, 'dual', () => stDual, v => stDual = v);
+    box.querySelector('#st-photo').addEventListener('change', e => pickStPhoto(e.target.files?.[0]));
+    box.querySelector('#st-coords').addEventListener('input', draw);
+    box.querySelector('#st-zoom-in').onclick = () => zoomMag(1.15);
+    box.querySelector('#st-zoom-out').onclick = () => zoomMag(1 / 1.15);
+    box.querySelector('#st-zoom-reset').onclick = () => zoomMag(0);
     box.querySelector('#st-copy').onclick = copy;
+    box.querySelector('#st-download2').onclick = () => window.downloadTicket();
+    box.querySelector('#st-share').onclick = shareSticker;
+    canvas.addEventListener('pointerdown', stagePointerDown);
+    canvas.addEventListener('pointermove', stagePointerMove);
+    canvas.addEventListener('pointerup', stagePointerUp);
+    canvas.addEventListener('pointercancel', stagePointerUp);
+    stPins = []; stXform = { x: 0, y: 0, scale: 1 };
     await Promise.all(['400 20px Inter', '600 20px Inter', `700 20px ${HEAD}`, `600 20px ${MONO}`].map(f => document.fonts.load(f).catch(() => {})));
     await document.fonts.ready;
     setMode('klasik');
@@ -190,7 +459,7 @@
   window.downloadTicket = async () => {
     if (mode === 'klasik') return downloadClassic();
     if (!KippuStatus.allow()) return;
-    const b = await blob;
+    const b = await exportBlob();
     if (!b || !await KippuStatus.fresh()) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = canvas.dataset.file; a.click();

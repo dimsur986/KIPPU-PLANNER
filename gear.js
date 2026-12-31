@@ -1,23 +1,37 @@
 // Tindakan Gear dari UI. Penyimpanan hanya lewat app.persist.
 (function (g) {
   g.KippuGear = { create(app) {
-    const { closeModals, persist, render, showToast } = app;
+    const { activeTrip, closeModals, persist, render, showToast } = app;
     let gearBusy = false;
     async function saveGear(e) {
       if (gearBusy) return e.preventDefault();
       e.preventDefault();
       const editId = document.getElementById('gear-edit-id').value;
+      const brand = document.getElementById('gear-brand').value.trim().slice(0, 80);
       const data = {
         name: document.getElementById('gear-name').value.trim(),
         weight: Number(document.getElementById('gear-weight').value),
         type: document.getElementById('gear-type').value,
-        category: document.getElementById('gear-cat').value
+        category: document.getElementById('gear-cat').value,
+        ...(brand && { brand })
       };
-      if (!data.name || !Number.isInteger(data.weight) || data.weight < 1 || data.weight > 1e6) return showToast('Isi nama dan berat gram bulat (1–1.000.000).');
+      if (!data.name || !data.category || !Number.isInteger(data.weight) || data.weight < 1 || data.weight > 1e6) return showToast('Pilih kategori, isi nama, dan berat gram bulat (1–1.000.000).');
       const existing = app.state().gear.find(g => g.id === editId);
       if (!existing && app.state().gear.length >= 2000) return showToast('Locker penuh (2.000 gear).');
-      if (existing) Object.assign(existing, data);
-      else app.state().gear.unshift({ id: 'g_' + Date.now(), ...data });
+      let created = null;
+      if (existing) {
+        Object.assign(existing, data);
+        if (!brand) delete existing.brand;
+      } else {
+        created = { id: 'g_' + Date.now(), ...data };
+        app.state().gear.unshift(created);
+      }
+      // Checkbox "Sekaligus tambahkan ke trip aktif" hanya berlaku saat membuat gear baru
+      const addTrip = document.getElementById('gear-add-trip-row');
+      if (created && !addTrip.hidden && document.getElementById('gear-add-trip').checked) {
+        const trip = activeTrip();
+        if (trip && !trip.items.some(i => i.id === created.id)) trip.items.push({ id: created.id, qty: 1 });
+      }
       gearBusy = true;
       const ok = await persist().finally(() => { gearBusy = false; });
       if (!ok) return; // formulir tetap terisi untuk dicoba lagi

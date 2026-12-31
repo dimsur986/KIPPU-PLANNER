@@ -50,6 +50,7 @@ const STORAGE_KEY = 'kippu_planner_mvp_v1';
         weight: Math.max(0, Math.round(Number(g.weight) || 0)),
         type: TYPES.includes(g.type) ? g.type : 'base',
         category: String(g.category || 'Essentials'),
+        ...(typeof g.brand === 'string' && g.brand.trim() && { brand: g.brand.trim().slice(0, 80) }),
         ...(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(g.photo) && { photo: g.photo })
       }));
       const known = new Set(gear.map(g => g.id));

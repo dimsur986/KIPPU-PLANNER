@@ -110,7 +110,7 @@ let state;
     }
 
     // Init
-    const { saveGear, deleteGear } = KippuStatus.guardAll(KippuGear.create({ state: () => state, closeModals, persist, render, showToast }));
+    const { saveGear, deleteGear } = KippuStatus.guardAll(KippuGear.create({ state: () => state, activeTrip, closeModals, persist, render, showToast }));
     const { saveTrip, duplicateTrip, deleteTrip, setActiveTrip, toggleGearInTrip, removeFromTrip, changeQty, togglePacked, setType, setTarget } = KippuStatus.guardAll(KippuTrip.create({ state: () => state, TYPES, activeTrip, buzz, closeModals, exKey, excluded, gramsPerUnit, persist, progress, render, showToast, switchTab }));
     const { groupRaw, setGroupRaw, KippuSyncGroup } = KippuStatus.guardAll(KippuGroup.create({ state: () => state, group: () => group, setGroup: v => { group = v; }, activeTrip, persist, showToast, syncGroup, tripLines, validateGroup }));
     const { repairData, offerCleanup, ...maintenance } = KippuMaintenance.create({ state: () => state, group: () => group, rawData: () => rawData, readOnly: () => readOnly, DEFAULT_STATE, STORAGE_KEY, activeTrip, appStore, cleanIncoming, commit, excluded, isLegacyRow, isLegacySample, normalizeState, render, repair, saveBlob, showToast, validate, validateGroup });

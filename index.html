@@ -172,10 +172,20 @@
           </div>
         </div>
 
+        <p id="locker-active-trip" class="lk-pill" hidden></p>
+
         <p class="text-xs text-slateMist">Masukkan barang dari merek apa pun. Ketuk tombol <span class="font-mono text-basalt dark:text-paper">+ Trip</span> untuk memasukkannya ke kalkulator aktif.</p>
 
-        <input id="locker-search" type="search" placeholder="Cari gear atau kategori" aria-label="Cari gear" oninput="renderLocker()" class="w-full px-3 rounded-lg border bg-transparent text-sm" />
-        <select id="locker-filter" aria-label="Filter gear" onchange="renderLocker()" class="w-full px-3 rounded-lg border bg-white dark:bg-darkCard text-sm"></select>
+        <input id="locker-search" type="search" placeholder="Cari gear, merek, atau kategori" aria-label="Cari gear" oninput="renderLocker()" class="w-full px-3 rounded-lg border bg-transparent text-sm" />
+
+        <!-- Kompatibilitas internal (Cetak Label Tag di v3.js); filter sebenarnya lewat chip di bawah -->
+        <select id="locker-filter" aria-hidden="true" tabindex="-1" onchange="renderLocker()" class="hidden"></select>
+
+        <div class="flex items-center justify-between gap-2">
+          <div id="locker-chips" class="lk-chips" role="group" aria-label="Filter tipe beban"></div>
+          <button id="locker-sort" type="button" onclick="toggleLockerSort()" class="lk-sort font-mono shrink-0"></button>
+        </div>
+
         <div id="locker-list" class="space-y-2"></div>
       </section>
 
@@ -279,9 +289,10 @@
       </div>
     </div>
 
-    <!-- Modal: Add / Edit Gear -->
-    <div id="modal-gear" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
-      <div class="w-full max-w-md bg-white dark:bg-darkCard rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+    <!-- Bottom Sheet: Add / Edit Gear -->
+    <div id="modal-gear" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end justify-center">
+      <div id="gear-sheet" class="gs-sheet w-full max-w-md bg-white dark:bg-darkCard rounded-t-3xl p-5 pt-2 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div id="gear-sheet-handle" class="gs-handle" aria-hidden="true"><span></span></div>
         <div class="flex items-center justify-between">
           <h3 id="gear-modal-title" class="font-display font-bold text-lg">Tambah Gear ke Locker</h3>
           <button onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
@@ -308,7 +319,8 @@
           </div>
           <div>
             <label class="font-mono text-[10px] uppercase text-slateMist">Kategori</label>
-            <select id="gear-cat" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
+            <select id="gear-cat" required class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
+              <option value="" selected>Pilih kategori</option>
               <option>Packs</option>
               <option>Shelters</option>
               <option>Sleep</option>
@@ -317,7 +329,16 @@
               <option>Essentials</option>
             </select>
           </div>
+          <div>
+            <label class="font-mono text-[10px] uppercase text-slateMist">Merek / Catatan <span class="normal-case text-[9px]">(opsional)</span></label>
+            <input id="gear-brand" maxlength="80" placeholder="Mis. Decathlon Forclaz" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
+          </div>
+          <label id="gear-add-trip-row" class="gs-check" hidden>
+            <input type="checkbox" id="gear-add-trip" checked />
+            <span id="gear-add-trip-label">Sekaligus tambahkan ke trip aktif</span>
+          </label>
           <button id="gear-submit" type="submit" class="w-full bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Simpan ke Locker</button>
+          <button id="gear-delete-btn" type="button" onclick="deleteGear(document.getElementById('gear-edit-id').value); closeModals()" class="kp-danger w-full border font-medium text-sm py-2.5 rounded-lg" hidden>Hapus Gear</button>
         </form>
       </div>
     </div>

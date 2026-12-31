@@ -122,6 +122,21 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       renderChecklist(trip);
     }
 
+    // Chip tipe beban di Locker: Semua / Base / Worn / Cons. Nilai disinkronkan
+    // ke #locker-filter (hidden) agar fitur lama (Cetak Label Tag, v3.js) tetap jalan.
+    let lockerSortDesc = true;
+    const LOCKER_CHIPS = [['', 'Semua'], ...TYPES.map(t => ['t:' + t, t === 'consumable' ? 'Cons' : t[0].toUpperCase() + t.slice(1)])];
+
+    function setLockerFilter(v) {
+      document.getElementById('locker-filter').value = v;
+      renderLocker();
+    }
+
+    function toggleLockerSort() {
+      lockerSortDesc = !lockerSortDesc;
+      renderLocker();
+    }
+
     function renderLocker() {
       const trip = state.trips.find(t => t.id === state.activeTripId);
       const list = document.getElementById('locker-list');
@@ -130,20 +145,39 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       sel.innerHTML = '<option value="">Semua gear</option>' + [...TYPES.map(t => ['t:' + t, t]), ...[...new Set(state.gear.map(g => g.category))].map(c => ['c:' + c, c])].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
       sel.value = f; if (sel.selectedIndex < 0) sel.value = '';
       const k = sel.value;
-      list.innerHTML = state.gear.filter(g => `${g.name} ${g.category}`.toLowerCase().includes(q) && (!k || k === 't:' + g.type || k === 'c:' + g.category)).map(g => {
+
+      const pill = document.getElementById('locker-active-trip');
+      pill.hidden = !trip;
+      if (trip) pill.textContent = `Trip aktif: ${trip.name}${trip.code ? ` (${trip.code})` : ''}`;
+
+      const chips = document.getElementById('locker-chips');
+      chips.innerHTML = LOCKER_CHIPS.map(([v, n]) => `<button type="button" class="lk-chip" aria-pressed="${k === v}" onclick="setLockerFilter('${v}')">${esc(n)}</button>`).join('');
+
+      const sortBtn = document.getElementById('locker-sort');
+      sortBtn.textContent = lockerSortDesc ? '↓ Terberat' : '↑ Teringan';
+      sortBtn.setAttribute('aria-label', lockerSortDesc ? 'Diurutkan dari terberat, ketuk untuk membalik' : 'Diurutkan dari teringan, ketuk untuk membalik');
+
+      const maxWeight = Math.max(1, ...state.gear.map(g => g.weight || 0));
+      const typeVar = t => t === 'consumable' ? '--cons' : t === 'worn' ? '--worn' : '--base';
+
+      list.innerHTML = state.gear
+        .filter(g => `${g.name} ${g.category} ${g.brand || ''}`.toLowerCase().includes(q) && (!k || k === 't:' + g.type || k === 'c:' + g.category))
+        .sort((a, b) => lockerSortDesc ? b.weight - a.weight : a.weight - b.weight)
+        .map(g => {
         const inTrip = trip && trip.items.some(i => i.id === g.id);
+        const barPct = Math.max(2, Math.round((g.weight / maxWeight) * 100));
         return `
-          <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="lk-row bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="lk-bar" style="width:${barPct}%;background:var(${typeVar(g.type)})"></div>
             <div class="min-w-0">
               <p class="text-sm font-medium truncate">${esc(g.name)}</p>
-              <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${esc(g.category)} • ${formatWeight(g.weight)} • ${g.type}</p>
+              <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${esc(g.category)}${g.brand ? ` • ${esc(g.brand)}` : ''} • ${formatWeight(g.weight)} • ${g.type}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <button onclick="toggleGearInTrip('${g.id}')" class="font-mono text-[11px] px-2.5 py-1 rounded-lg border ${inTrip ? 'border-mint text-mint bg-mint/10' : 'border-ember text-ember'}">
                 ${inTrip ? '✓ Di Trip' : '+ Trip'}
               </button>
               <button onclick="openGearModal('${g.id}')" class="w-8 h-8 text-slateMist hover:text-ember" title="Edit" aria-label="Edit gear">✎</button>
-              <button onclick="deleteGear('${g.id}')" class="text-slateMist hover:text-ember text-sm px-1" title="Hapus">&times;</button>
             </div>
           </div>
         `;
