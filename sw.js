@@ -1,4 +1,20 @@
-const CACHE='kippu-dfa9db0852',FILES=["./","app.css","backup.js","bootstrap.js","checklist.js","core.js","dialog.js","extras.js","fonts/ibm-plex-mono-latin-400-normal.woff2","fonts/ibm-plex-mono-latin-500-normal.woff2","fonts/ibm-plex-mono-latin-600-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-500-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-700-normal.woff2","forms.js","gear.js","group-dialog.js","group.js","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","integrity.js","licenses/ibm-plex-mono.txt","licenses/inter.txt","licenses/jsqr.txt","licenses/plus-jakarta-sans.txt","licenses/qrcode-generator.txt","links.js","maintenance.js","manifest.webmanifest","menu.js","pack-view.js","persistence.js","preview.js","render.js","restore.js","scan.js","send.js","share.js","state.js","status.js","store.js","story.js","theme.css","ticket.js","trip-cards.js","trip.js","ui.js","v3.js","vendor/jsQR.js","vendor/qrcode.js"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('kippu-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true})).then(h=>h||fetch(e.request)))});
+// Satu cache per scope. Tunggu semua tab dengan worker lama selesai.
+const prefix = 'kippu-web:'+self.registration.scope+'|';
+const cacheName = prefix+'2.3.0-rc.4-804604842fb1';
+const assets = ["./","app.css","backup.js","bootstrap.js","checklist.js","core.js","dialog.js","export-session.js","extras.js","fonts/ibm-plex-mono-latin-400-normal.woff2","fonts/ibm-plex-mono-latin-500-normal.woff2","fonts/ibm-plex-mono-latin-600-normal.woff2","fonts/inter-latin-400-normal.woff2","fonts/inter-latin-500-normal.woff2","fonts/inter-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-700-normal.woff2","forms.js","gear.js","group-dialog.js","group.js","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","integrity.js","licenses/ibm-plex-mono.txt","licenses/inter.txt","licenses/jsqr.txt","licenses/plus-jakarta-sans.txt","licenses/qrcode-generator.txt","links.js","maintenance.js","manifest.webmanifest","menu.js","pack-view.js","persistence.js","preview.js","render.js","restore.js","scan.js","send.js","share.js","state.js","status.js","store.js","story.js","theme.css","ticket.js","trip-cards.js","trip.js","ui.js","v3.js","vendor/jsQR.js","vendor/qrcode.js"];
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache = await caches.open(cacheName);
+  await cache.addAll([...assets,'sw.js'].map(f=>new Request(f,{cache:'reload'})));
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const key of await caches.keys()) {
+    const legacy = /^kippu-[a-f0-9]{10}$/.test(key) &&
+      await (await caches.open(key)).match(new URL('index.html',self.registration.scope).href);
+    if(legacy || (key.startsWith(prefix)&&key!==cacheName)) await caches.delete(key);
+  }
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
+  e.respondWith(caches.open(cacheName).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)));
+});

@@ -1,8 +1,7 @@
 // Mode ekspor Ticket 9:16 dan Sticker PNG; tiket lama tetap ada di tab "Klasik".
 (() => {
   const PAPER = '#F3F4F1', DARK = '#1E2321', MOSS = '#2F483E', MUTED = '#7E8C85', EMBER = '#D65A31';
-  const openClassic = window.shareActiveTrip, downloadClassic = window.downloadTicket;
-  let mode = 'klasik', blob, canvas, box;
+  let mode = 'klasik', canvas, box;
   const val = id => box.querySelector('#' + id).value;
   const HEAD = '"Plus Jakarta Sans"', BODY = 'Inter', MONO = '"IBM Plex Mono"';
 
@@ -10,7 +9,7 @@
   function text(c, s, x, y, size, color, { font = BODY, weight = 600, align = 'left', max = 9999 } = {}) {
     do c.font = `${weight} ${size}px ${font}, sans-serif`;
     while (c.measureText(s).width > max && --size > 12);
-    c.fillStyle = color; c.textAlign = align; c.fillText(s, x, y);
+    c.fillStyle = color; c.textAlign = align; c.fillText(s, x, y, max);
   }
   // Kotak dengan sudut kanan atas dipotong 45°
   function notched(c, x, y, w, h, n) {
@@ -47,7 +46,6 @@
     text(c, 'BASE WEIGHT', L, Y + 445, 28, MUTED);
     text(c, formatWeight(d.s.base), L, Y + 605, 170, ink, { font: MONO, max: R - L });
     if (d.s.base > 0) {
-      const ul = d.s.base <= 5000;
       const label = KippuV3.tier(d.s.base).toUpperCase();
       rect(c, L, Y + 645, 480, 62, EMBER);
       text(c, label, L + 240, Y + 686, 28, PAPER, { align: 'center', max: 450 });
@@ -122,7 +120,10 @@
     roundRectPath(c, x, y, w, h, 14); c.fill(); c.stroke();
   }
   function stickerSize(d) {
-    if (stPhoto) { const w = 1080, h = Math.round(w * stPhoto.height / stPhoto.width); return [w, Math.max(720, Math.min(1920, h))]; }
+    if (stPhoto) {
+      const ratio = stPhoto.height / stPhoto.width;
+      return [1080, Math.round(1080 * Math.max(.5, Math.min(3, ratio)))];
+    }
     return [1080, 1920];
   }
 
@@ -180,9 +181,10 @@
     text(c, `KIPPU • ${d.trip.code || d.trip.id.slice(0, 6).toUpperCase()}`, 118, 97, 26, ink, { font: MONO, max: w - 200 });
     inkOff(c);
     if (stEl.exif.has('exifbar')) {
+      const goal = baseGoal(d.trip);
       const bars = [
         ['BASE', formatWeight(d.s.base)], ['WORN', formatWeight(d.s.worn)], ['CONS', formatWeight(d.s.consumable)],
-        ['LIMIT', d.trip.targetBase ? `≤${formatWeight(d.trip.targetBase)}${d.s.base <= d.trip.targetBase ? ' ✓' : ''}` : '—'],
+        [goal.personal ? 'TARGET' : 'ACUAN', formatWeight(goal.grams) + (goal.personal && goal.base && goal.ok ? ' ✓' : '')],
       ];
       if (stEl.exif.has('koordinat')) { const coord = document.getElementById('st-coords')?.value.trim(); if (coord) bars.push(['LOC', coord]); }
       const barY = h - 150, barH = 100, n = bars.length, colW = (w - 112) / n;
@@ -204,56 +206,74 @@
     c.save(); c.translate(w / 2 + stXform.x, h / 2 + stXform.y); c.scale(stXform.scale, stXform.scale); c.translate(-w / 2, -h / 2);
     if (stEl.mag.has('noedisi')) {
       let n = 0; for (const ch of d.trip.id) n = (n * 31 + ch.charCodeAt(0)) % 90 + 1;
-      inkOn(c); text(c, `ISSUE ${String(n).padStart(2, '0')} • GEAR LOG • ${d.trip.code || ''}`, w * .08, h * .1, 22, ink, { font: MONO, max: w * .84 }); inkOff(c);
+      inkOn(c); text(c, `ISSUE ${String(n).padStart(2, '0')} • GEAR LOG • ${d.trip.code || ''}`, w * .08, h * .1, 22, ink, { font: MONO, max: w * .58 }); inkOff(c);
     }
     if (stEl.mag.has('masthead')) {
-      inkOn(c); c.font = `700 ${Math.min(220, w * .19)}px ${HEAD}`;
-      text(c, 'KIPPU', w / 2, h * .32, Math.min(220, w * .19), ink, { font: HEAD, weight: 700, align: 'center', max: w * .9 });
+      inkOn(c);
+      text(c, 'KIPPU', w / 2, h * .355, Math.min(220, w * .19, h * .228), ink, { font: HEAD, weight: 700, align: 'center', max: w * .9 });
       inkOff(c);
     }
     if (stEl.mag.has('tanggal')) { inkOn(c); text(c, today().replace(/-/g, '.'), w * .92, h * .1, 22, ink, { font: MONO, align: 'right' }); inkOff(c); }
-    const by = h * .82, bw = w * .5;
-    glassBacking(c, w * .06, by - 14, bw, h * .16);
+    const by = Math.min(h * .82, h - 206), bw = w * .5;
+    glassBacking(c, w * .06, by - 14, bw, 188);
     inkOn(c);
     c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(w * .08, by); c.lineTo(w * .08 + bw - 40, by); c.stroke();
     text(c, d.name, w * .08, by + 40, 30, ink, { font: HEAD, weight: 600, max: bw - 40 });
-    text(c, formatWeight(d.s.base), w * .08, by + 120, 92, ink, { font: MONO, max: bw - 40 });
-    text(c, 'ULTRALIGHT BASE WEIGHT', w * .08, by + 150, 18, ink, { max: bw - 40 });
+    text(c, formatWeight(d.s.base), w * .08, by + 120, 80, ink, { font: MONO, max: bw - 40 });
+    text(c, ['BASE WEIGHT', KippuV3.tier(d.s.base).toUpperCase()].filter(Boolean).join(' • '), w * .08, by + 161, 18, ink, { max: bw - 40 });
     inkOff(c);
-    const ok = d.trip.targetBase ? d.s.base <= d.trip.targetBase : d.s.base > 0 && d.s.base <= 5000;
-    const limit = d.trip.targetBase ? formatWeight(d.trip.targetBase) : '5 kg';
-    const pillW = 220, pillX = w * .94 - pillW, pillY = by - 10;
-    c.fillStyle = EMBER; roundRectPath(c, pillX, pillY, pillW, 54, 27); c.fill();
-    text(c, `${ok ? '≤' + limit + ' ✓' : '>' + limit}`, pillX + pillW / 2, pillY + 36, 24, PAPER, { align: 'center', max: pillW - 24 });
+    const goal = baseGoal(d.trip);
+    const pillW = 290, pillX = w * .94 - pillW, pillY = by - 10;
+    if (goal.base) {
+      c.fillStyle = EMBER;
+      roundRectPath(c, pillX, pillY, pillW, 54, 27); c.fill();
+      text(c, goal.badge, pillX + pillW / 2, pillY + 36, 24, PAPER, { align: 'center', max: pillW - 24 });
+    }
     if (stEl.mag.has('skinout')) { inkOn(c); text(c, `SKIN-OUT ${formatWeight(d.s.skinOut)}`, w * .94, pillY + 88, 22, ink, { font: MONO, align: 'right' }); inkOff(c); }
     c.restore();
   }
 
   function draw() {
-    if (mode === 'klasik' || !KippuStatus.allow()) return;
+    if (!KippuExport.current()) return;
+    KippuExport.changed();
+    if (mode === 'klasik') return;
     const d = data();
     if (mode === 'ticket') {
       canvas.width = 1080; canvas.height = 1920;
       ticket(canvas.getContext('2d'), d);
       canvas.dataset.file = `kippu-${slugOf(d.trip.name)}-ticket.png`;
       canvas.style.background = '';
-      blob = new Promise(done => canvas.toBlob(done, 'image/png'));
+      box.querySelector('#st-status').textContent = '';
       return;
     }
     const [w, h] = stickerSize(d);
     canvas.width = w; canvas.height = h;
     const c = canvas.getContext('2d');
     c.clearRect(0, 0, w, h);
+    if (stPreset === 'mag') constrain();
     if (stPreset === 'pin') drawPin(c, w, h, d);
     else if (stPreset === 'exif') drawExif(c, w, h, d);
     else drawMag(c, w, h, d);
     canvas.dataset.file = `kippu-${slugOf(d.trip.name)}-stiker-${stPreset}.png`;
-    blob = new Promise(done => canvas.toBlob(done, 'image/png'));
+    // Atribut simulasi wajib di luar transformasi, tidak dihitung sebagai konten.
+    const empty = stPreset === 'pin' && !stPins.length && !stEl.pin.has('totalbase');
+    if (d.sim) {
+      c.save();
+      const y = stPreset === 'mag' ? h * .445 : 126;
+      c.fillStyle = '#9C351C'; roundRectPath(c, w/2-107, y, 214, 50, 14); c.fill();
+      text(c, 'SIMULASI', w/2, y+35, 28, '#fff', {font: MONO, align:'center'});
+      c.restore();
+    }
+    KippuExport.changed(empty);
+    box.querySelector('#st-status').textContent = empty ? 'Tambahkan pin atau aktifkan Total Base sebelum ekspor.' :
+      stDual === 'combo' && stPhoto ? 'Hasil PNG mencakup foto dan stiker.' : 'Hasil PNG transparan, tanpa latar.';
+    box.querySelector('#st-bg').disabled = stDual === 'combo';
+
     const bg = val('st-bg');
-    canvas.style.background = bg === 'photo' && stPhotoUrl ? `center / cover url(${stPhotoUrl})`
+    canvas.style.background = (bg === 'photo' || stDual === 'combo') && stPhotoUrl ? `center / contain no-repeat url(${stPhotoUrl})`
       : bg === 'dark' ? '#26382F' : bg === 'light' ? '#DCE5E8'
       : 'repeating-conic-gradient(#999 0 25%, #ccc 0 50%) 0 0 / 20px 20px';
-    document.getElementById('st-hint').hidden = mode !== 'sticker' || stPreset !== 'pin' || stPins.length > 0 || !stPhoto;
+    document.getElementById('st-hint').hidden = mode !== 'sticker' || stPreset !== 'pin' || stPins.length > 0;
   }
   const slugOf = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip';
 
@@ -263,10 +283,11 @@
     return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
   }
   function openPinPicker(x, y) {
-    const trip = activeTrip(), lines = tripLines(trip);
+    const owner = canvas, trip = activeTrip(), lines = tripLines(trip);
     if (!lines.length) return showToast('Trip belum berisi gear untuk di-pin.');
     openDialog('Pilih gear untuk pin');
     lines.forEach(l => addEl('button', `${l.g.name} • ${formatWeight(l.g.weight * l.qty)}`, shareDialog, () => {
+      if (owner !== canvas || !KippuExport.current()) return;
       stPins.push({ gearId: l.g.id, x, y, lx: Math.min(.92, Math.max(.08, x + (x > .5 ? -.16 : .16))), ly: Math.max(.08, y - .1) });
       shareDialog.close(); draw();
     }));
@@ -286,7 +307,7 @@
     if (stPreset === 'pin') {
       const hit = hitPin(x, y);
       if (hit) { stDragPin = hit.pin; stDragMode = hit.part; canvas.setPointerCapture(e.pointerId); return; }
-      if (!stPhoto) return showToast('Unggah foto flat-lay dulu untuk memasang pin.');
+
       return openPinPicker(x, y);
     }
     if (stPreset === 'mag') { stPanStart = { x: e.clientX, y: e.clientY, ox: stXform.x, oy: stXform.y }; canvas.setPointerCapture(e.pointerId); }
@@ -298,12 +319,25 @@
       else { stDragPin.lx = Math.min(.96, Math.max(.04, x)); stDragPin.ly = Math.min(.96, Math.max(.04, y)); }
       draw();
     } else if (stPanStart) {
-      stXform.x = stPanStart.ox + (e.clientX - stPanStart.x); stXform.y = stPanStart.oy + (e.clientY - stPanStart.y);
+      const bounds = canvas.getBoundingClientRect();
+      stXform.x = stPanStart.ox + (e.clientX - stPanStart.x) * canvas.width/bounds.width;
+      stXform.y = stPanStart.oy + (e.clientY - stPanStart.y) * canvas.height/bounds.height;
+      constrain();
       draw();
     }
   }
   function stagePointerUp() { stDragPin = null; stDragMode = null; stPanStart = null; }
-  function zoomMag(mult) { stXform.scale = Math.min(2.5, Math.max(.5, mult ? stXform.scale * mult : 1)); if (!mult) stXform.x = stXform.y = 0; draw(); }
+  function constrain() {
+    const room = size => Math.min(size * .25, Math.max(0, (1-stXform.scale)*size/2 + size*.026));
+    const x = room(canvas.width), y = Math.min(room(canvas.height), Math.max(0, canvas.height*.025+(1-stXform.scale)*canvas.height*.4));
+    stXform.x = Math.max(-x, Math.min(x, stXform.x));
+    stXform.y = Math.max(-y, Math.min(y, stXform.y));
+  }
+  function zoomMag(mult) {
+    stXform.scale = Math.min(1.06, Math.max(.5, mult ? stXform.scale * mult : 1));
+    if (!mult) stXform.x = stXform.y = 0;
+    constrain(); draw();
+  }
 
   function setPreset(next) {
     stPreset = next;
@@ -329,32 +363,52 @@
     });
   }
 
-  async function pickStPhoto(file) {
-    try {
-      stPhoto = file ? await createImageBitmap(file) : null;
-      if (stPhotoUrl) URL.revokeObjectURL(stPhotoUrl);
-      stPhotoUrl = file ? URL.createObjectURL(file) : null;
-    } catch { stPhoto = null; stPhotoUrl = null; showToast('Foto gagal dibaca.'); }
+  function releasePhoto() {
+    stPhoto?.close();
+    if (stPhotoUrl) URL.revokeObjectURL(stPhotoUrl);
+    stPhoto = stPhotoUrl = null;
+    stDual = 'overlay';
+  }
+  function setPhoto(image, file) {
+    releasePhoto();
+    if (image) { stPhoto = image; stPhotoUrl = URL.createObjectURL(file); }
     box.querySelector('#st-dual').hidden = !stPhoto;
-    const bgSel = box.querySelector('#st-bg');
-    if (stPhoto && [...bgSel.options].some(o => o.value === 'photo')) bgSel.value = 'photo';
+    box.querySelector('#st-remove').hidden = !stPhoto;
+    box.querySelector('#st-pick-label').textContent = stPhoto ? 'Ganti foto' : 'Pilih foto';
+    const select = box.querySelector('#st-bg');
+    select.querySelector('option[value=photo]').disabled = !stPhoto;
+    select.value = stPhoto ? 'photo' : 'grid';
+    chipGroup(box,'dual',()=>stDual, v=>stDual=v);
     draw();
   }
-
-  async function exportBlob() {
-    const b = await blob;
-    if (!b) return null;
-    if (mode !== 'sticker' || stDual !== 'combo' || !stPhoto) return b;
-    const pc = document.createElement('canvas'); pc.width = canvas.width; pc.height = canvas.height;
-    const pctx = pc.getContext('2d');
-    const scale = Math.max(pc.width / stPhoto.width, pc.height / stPhoto.height), sw = pc.width / scale, sh = pc.height / scale;
-    pctx.drawImage(stPhoto, (stPhoto.width - sw) / 2, (stPhoto.height - sh) / 2, sw, sh, 0, 0, pc.width, pc.height);
-    pctx.drawImage(canvas, 0, 0);
-    return new Promise(res => pc.toBlob(res, 'image/png'));
+  async function output() {
+    if (mode === 'klasik') return {name:ticketName,blob:await ticketBlob};
+    const name = canvas.dataset.file;
+    let result = canvas;
+    if (mode === 'sticker' && stDual === 'combo' && stPhoto) {
+      result = document.createElement('canvas');
+      result.width = canvas.width; result.height = canvas.height;
+      const ctx = result.getContext('2d');
+      // Proporsi ekstrem tetap utuh di dalam bidang kerja dengan margin transparan.
+      const k = Math.min(result.width/stPhoto.width, result.height/stPhoto.height);
+      const w = Math.round(stPhoto.width*k), h = Math.round(stPhoto.height*k);
+      ctx.drawImage(stPhoto,(result.width-w)/2,(result.height-h)/2,w,h);
+      ctx.drawImage(canvas,0,0);
+    }
+    return {name,blob:await new Promise(done=>result.toBlob(done,'image/png'))};
+  }
+  function dispose() {
+    if (shareDialog.open && shareDialog.querySelector('h3')?.textContent === 'Pilih gear untuk pin') shareDialog.close();
+    releasePhoto(); stagePointerUp();
+    mode = 'klasik'; stPins = []; stPreset = 'pin';
+    stEl = Object.fromEntries(Object.entries(ST_DEFAULT_EL).map(([key,values])=>[key,new Set(values)]));
+    canvas = box = null;
   }
 
   function setMode(next) {
+    stagePointerUp();
     mode = next;
+    KippuExport.changed();
     const classic = next === 'klasik';
     ticketBox().firstElementChild.hidden = !classic;
     box.querySelector('#st-panel').hidden = classic;
@@ -368,33 +422,12 @@
     if (next === 'sticker') setPreset(stPreset); else draw();
   }
 
-  function copy() {
-    if (!KippuStatus.allow()) return;
-    const fail = () => showToast('Salin gambar gagal. Pakai Unduh PNG.');
-    if (!navigator.clipboard?.write || !window.ClipboardItem) return fail();
-    // Promise diberikan langsung agar Safari masih menganggapnya bagian dari ketukan
-    const png = (async () => { const b = await exportBlob(); if (!b || !await KippuStatus.fresh()) throw new Error(); return b; })();
-    navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).then(() => showToast('Stiker disalin.'), fail);
-  }
-
-  async function shareSticker() {
-    if (!await KippuStatus.fresh()) return;
-    const b = await exportBlob();
-    if (!b) return showToast('Gagal membuat PNG.');
-    const file = new File([b], canvas.dataset.file || 'kippu-stiker.png', { type: 'image/png' });
-    if (!navigator.canShare?.({ files: [file] })) return showToast('Berbagi tidak didukung. Pakai Unduh PNG.');
-    await navigator.share({ files: [file] }).catch(() => {});
-  }
-
   const field = 'w-full min-h-[44px] rounded-lg border px-3 bg-transparent dark:bg-darkCard';
   const select = (id, label, options, only) => `<label class="block"${only ? ` data-only="${only}"` : ''}>${label}<select id="${id}" class="${field}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
   const chips = (group, options) => `<div class="lk-chips" data-group="${group}">${options.map(([v, t]) => `<button type="button" data-value="${v}" class="lk-chip">${t}</button>`).join('')}</div>`;
   const PRESETS = [['pin', 'Pin Label'], ['exif', 'Viewfinder EXIF'], ['mag', 'Majalah']];
 
-  window.shareActiveTrip = async () => {
-    await openClassic();
-    if (!ticketBox().querySelector('#tk-canvas') || !activeTrip()) return;
-    box?.remove();
+  async function open(session) {
     box = document.createElement('div');
     box.className = 'space-y-3 text-xs mb-2';
     box.innerHTML = `<div class="grid grid-cols-3 gap-2">${[['klasik', 'Klasik'], ['ticket', 'Kartu 9:16'], ['sticker', 'Stiker Transparan']]
@@ -404,7 +437,7 @@
       <div id="st-sticker-only" data-only="sticker" class="space-y-3">
         <div class="st-presets grid grid-cols-3 gap-2">${PRESETS.map(([v, t]) => `<button type="button" data-preset="${v}" class="lk-chip st-preset-card">${t}</button>`).join('')}</div>
         <div class="grid grid-cols-2 gap-2">
-          <label class="block">Foto flat-lay (opsional)<input id="st-photo" type="file" accept="image/*" class="${field} py-2"></label>
+          <label class="block">Foto flat-lay (opsional)<span id="st-pick-label">Pilih foto</span><input id="st-photo" type="file" accept="image/*" class="${field} py-2"></label>
           ${select('st-bg', 'Latar pratinjau', [['grid', 'Grid'], ['dark', 'Gelap'], ['light', 'Terang'], ['photo', 'Foto']])}
         </div>
         <div><p class="font-mono text-[10px] uppercase text-slateMist">Warna</p>${chips('color', [['white', 'Putih'], ['dark', 'Gelap'], ['terracotta', 'Terracotta']])}</div>
@@ -416,16 +449,18 @@
           <button type="button" id="st-zoom-reset" class="${field}">Reset</button>
           <button type="button" id="st-zoom-in" class="${field}">+ Perbesar</button>
         </div>
+        <button type="button" id="st-remove" class="lk-chip" hidden>Hapus foto</button>
         <div id="st-dual" class="lk-chips" hidden>${chips('dual', [['overlay', 'PNG Transparan saja'], ['combo', 'Simpan Foto + Stiker']])}</div>
       </div>
+      <p id="st-status" role="status"></p>
       <div class="relative">
-        <p id="st-hint" class="lk-pill" style="position:absolute;top:8px;left:8px;z-index:2" hidden>Ketuk gear untuk pin</p>
+        <p id="st-hint" class="lk-pill" hidden>Ketuk kanvas untuk menambah pin</p>
         <canvas id="st-canvas" class="mx-auto max-h-[55vh] max-w-full touch-none" role="img" aria-label="Pratinjau stiker"></canvas>
       </div>
       <div class="grid grid-cols-3 gap-2">
         <button type="button" id="st-copy" data-only="sticker" class="${field} bg-ember text-white border-ember">Salin Stiker</button>
         <button type="button" id="st-download2" data-only="sticker" class="${field}">Unduh PNG</button>
-        <button type="button" id="st-share" data-only="sticker" class="${field}">↗ Bagikan</button>
+        <button type="button" id="st-share" data-only="sticker" class="${field}">Bagikan</button>
       </div></div>`;
     // Ditaruh di akhir agar tiket lama tetap anak pertama; urutan tampil diatur CSS
     ticketBox().append(box);
@@ -438,14 +473,16 @@
     chipGroup(box, 'color', () => stColor, v => stColor = v);
     chipGroup(box, 'style', () => stStyle, v => stStyle = v);
     chipGroup(box, 'dual', () => stDual, v => stDual = v);
-    box.querySelector('#st-photo').addEventListener('change', e => pickStPhoto(e.target.files?.[0]));
+    box.querySelector('#st-bg option[value=photo]').disabled = true;
+    box.querySelector('#st-photo').onchange = e => KippuExport.photo(e.target,setPhoto);
+    box.querySelector('#st-remove').onclick = () => KippuExport.photo(null,setPhoto);
     box.querySelector('#st-coords').addEventListener('input', draw);
     box.querySelector('#st-zoom-in').onclick = () => zoomMag(1.15);
     box.querySelector('#st-zoom-out').onclick = () => zoomMag(1 / 1.15);
     box.querySelector('#st-zoom-reset').onclick = () => zoomMag(0);
-    box.querySelector('#st-copy').onclick = copy;
+    box.querySelector('#st-copy').onclick = () => KippuExport.send('copy');
     box.querySelector('#st-download2').onclick = () => window.downloadTicket();
-    box.querySelector('#st-share').onclick = shareSticker;
+    box.querySelector('#st-share').onclick = () => KippuExport.send('share');
     canvas.addEventListener('pointerdown', stagePointerDown);
     canvas.addEventListener('pointermove', stagePointerMove);
     canvas.addEventListener('pointerup', stagePointerUp);
@@ -453,16 +490,7 @@
     stPins = []; stXform = { x: 0, y: 0, scale: 1 };
     await Promise.all(['400 20px Inter', '600 20px Inter', `700 20px ${HEAD}`, `600 20px ${MONO}`].map(f => document.fonts.load(f).catch(() => {})));
     await document.fonts.ready;
-    setMode('klasik');
-  };
-
-  window.downloadTicket = async () => {
-    if (mode === 'klasik') return downloadClassic();
-    if (!KippuStatus.allow()) return;
-    const b = await exportBlob();
-    if (!b || !await KippuStatus.fresh()) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(b); a.download = canvas.dataset.file; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+    if (KippuExport.current(session)) setMode('klasik');
+  }
+  KippuExport.register({open,output,dispose});
 })();

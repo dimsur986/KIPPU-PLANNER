@@ -4,7 +4,8 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     }
 
-    async function copyTicketText() { if (!await KippuStatus.fresh()) return;
+    async function copyTicketText() {
+      if (!await KippuExport.check() || !activeTrip()) return;
       const trip = activeTrip(), s = getTripStats(trip);
       const text = KippuShare.ticketText({ trip, s, lines: tripLines(trip), date: today(), simulated: simulating(trip), fmt: formatWeight });
       try {
@@ -61,6 +62,7 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
 
 
     function closeModals() {
+      window.KippuExport?.close();
       document.getElementById('modal-gear').classList.add('hidden');
       document.getElementById('modal-trip').classList.add('hidden');
       document.getElementById('modal-share').classList.add('hidden');

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
-  <meta name="app-version" content="2.3.0-rc.3" />
+  <meta name="app-version" content="2.3.0-rc.4" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
@@ -90,7 +90,7 @@
             <select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih trip" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
             <span id="pk-code"></span>
           </div>
-          <button onclick="shareActiveTrip()" class="text-xs border rounded-lg px-3 shrink-0">Bagikan ↗</button>
+          <button onclick="shareActiveTrip()" class="text-xs border rounded-lg px-3 shrink-0">Bagikan</button>
         </div>
         <div class="pk-seg" role="group" aria-label="Mode Pack">
           <button type="button" data-mode-pack="plan" aria-pressed="true">Rencana</button>
@@ -229,7 +229,7 @@
         </div>
 
         <button onclick="restoreBackup()" class="w-full border rounded-xl text-sm">Pulihkan cadangan</button>
-        <div id="cloud-card" class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-2 text-sm"><p class="font-medium">Akun</p><p class="text-xs">Mode tamu. Data hanya di perangkat ini.</p></div>
+        <div id="cloud-card" class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-2 text-sm"><p class="font-medium">Akun</p><p class="text-xs">Mode tamu. Data hanya di perangkat ini.</p></div><small id="build-version" class="font-mono text-slateMist"></small>
 
         <!-- Brand Signature Footer (#06 Single Notch Wordmark) -->
         <div class="pt-6 flex flex-col items-center gap-2 text-center">
@@ -398,6 +398,7 @@
   <script src="scan.js"></script>
   <script src="menu.js"></script>
   <script src="v3.js"></script>
+  <script src="export-session.js"></script>
   <script src="ticket.js"></script>
   <script src="story.js"></script>
   <script>

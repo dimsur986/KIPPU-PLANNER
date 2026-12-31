@@ -1,14 +1,16 @@
 let state;
+document.getElementById('build-version').textContent = 'KIPPU Planner ' + document.querySelector('meta[name="app-version"]').content;
 
     let group = [];
     const appStore = KippuPersistence.create({
       get: () => ({ state, group }),
+      prepare: d => { assignTripCodes(d.state.trips); return d; },
       writable: force => KippuStatus.is('READY') || (!!force && KippuStatus.is('READ_ONLY')),
       check: d => { validate(d.state); validateGroup(d.group); },
       normalize: d => ({ state: normalizeState(d.state), group: d.group }),
       snapshot: (label, force) => ({ key: `${STORAGE_KEY}_${label}_${Date.now()}`, raw: JSON.stringify(force ? { ...rawData.state, group: rawData.group } : { ...state, group }) }),
-      restore: old => { state = normalizeState(old.state); group = old.group; document.querySelectorAll('dialog[open]').forEach(x => x.close()); render(); },
-      publish: next => { state = next.state; group = next.group; KippuStatus.set('READY'); render(); },
+      restore: old => { window.KippuExport?.close(); state = normalizeState(old.state); group = old.group; document.querySelectorAll('dialog[open]').forEach(x => x.close()); render(); },
+      publish: next => { window.KippuExport?.close(); state = next.state; group = next.group; KippuStatus.set('READY'); render(); },
       toast: (...a) => showToast(...a)
     });
     const { persist, commit } = appStore;
@@ -27,12 +29,24 @@ let state;
 
 
     // Data sudah ada di IndexedDB
-    function adoptRecord(record) {
+    async function adoptRecord(record) {
       rawData = { state: record.state, group: record.group || [] };
       let problem = '';
       try { validate(rawData.state); validateGroup(rawData.group); } catch (e) { problem = e.message; }
       state = normalizeState(rawData.state);
       group = rawData.group;
+      // Jangan membuka akses tulis sebelum migrasi dan snapshot berhasil bersama.
+      if (!problem && Number(record.state.schemaVersion || 1) < 3) {
+        const previous = JSON.stringify({ ...record.state, group });
+        try {
+          validate(state);
+          await KippuStore.write({ state, group }, {key: STORAGE_KEY+'_pra_v3_'+Date.now(),raw:previous});
+        } catch (error) {
+          const latest = await KippuStore.read();
+          if (latest?.state?.schemaVersion === 3 && latest.rev !== record.rev) return adoptRecord(latest);
+          throw error;
+        }
+      }
       appStore.mark({ state, group });
       KippuStatus.set(problem ? 'READ_ONLY' : 'READY', problem);
     }
@@ -91,11 +105,7 @@ let state;
         );
         KippuStatus.set('INITIALIZING');
         const record = await KippuStore.read();
-        if (record) {
-          adoptRecord(record);
-          // cadangan sekali sebelum skema 3
-          if (record.state?.schemaVersion === 2 && KippuStatus.is('READY')) await KippuStore.write({ state, group }, { key: `${STORAGE_KEY}_pra_v3_${Date.now()}`, raw: JSON.stringify({ ...record.state, group: record.group || [] }) });
-        }
+        if (record) await adoptRecord(record);
         else await migrateOrInstall();
       } catch (e) {
         KippuStatus.set('ERROR', `Penyebab: ${e?.message || 'tidak diketahui'}.`);
@@ -121,7 +131,7 @@ let state;
       repair: () => repairData(),
       retry: retryBoot,
       downloadRaw: () => saveBlob(new Blob([JSON.stringify(rawData)], { type: 'application/json' }), 'kippu-data-mentah.json'),
-      changed: status => { ready = status === 'READY'; readOnly = !ready; },
+      changed: status => { ready = status === "READY"; readOnly = !ready; if (ready) rawData = null; },
       closeAll: () => { closeModals(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); }
     });
     // Ditunda sampai seluruh skrip (dialog, tautan, menu) termuat

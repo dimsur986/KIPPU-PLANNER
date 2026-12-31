@@ -14,6 +14,7 @@
     }
     function resetSimulation() {
       const trip = activeTrip();
+      if (!trip) return;
       [...excluded].forEach(k => k.startsWith(`${trip.id}:`) && excluded.delete(k));
       app.appStore.persist();
       render();

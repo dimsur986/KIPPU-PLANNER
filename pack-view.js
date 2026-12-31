@@ -7,7 +7,9 @@ const catColor = name => `var(--cat-${CAT_VARS[name] || ''}, var(--muted))`;
 function baseGoal(trip) {
   const lines = trip ? tripLines(trip) : [], base = stats(lines).base, grams = trip?.targetBase || DEFAULT_TARGET;
   const short = `${String(+(grams / gramsPerUnit()).toFixed(2)).replace('.', ',')} ${state.unit === 'imperial' ? 'LB' : 'KG'}`;
-  return { lines, base, grams, ok: base <= grams, used: Math.round(pct(base, grams)), badge: base <= grams ? `≤${short} ✓` : `> ${short}` };
+  const personal = !!trip?.targetBase;
+  const badge = !base ? '' : personal ? (base <= grams ? `≤${short} ✓` : `> ${short}`) : `Acuan ${short}`;
+  return { lines, base, grams, personal, ok: base <= grams, used: Math.round(pct(base, grams)), badge };
 }
 
 const rolled = {};
@@ -33,14 +35,14 @@ function renderSummary() {
   $('pk-level').textContent = KippuV3.tier(goal.base).toUpperCase();
   const badge = $('stat-ul-badge');
   badge.textContent = goal.badge;
-  badge.classList.toggle('hidden', empty);
+  badge.classList.toggle('hidden', !goal.base);
   badge.classList.toggle('pk-over', !goal.ok);
   $('pk-delta').textContent = `−${formatWeight(real.base - s.base)}`;
   $('pk-delta').hidden = real.base === s.base;
   $('target-input').placeholder = +(DEFAULT_TARGET / gramsPerUnit()).toFixed(2);
   $('target-bar').value = Math.min(100, goal.used);
   $('target-bar').classList.toggle('pk-over', !goal.ok);
-  $('target-status').textContent = empty ? 'Trip masih kosong.' : `${goal.ok ? `Sisa ruang: ${formatWeight(goal.grams - goal.base)}` : `Lewat ${formatWeight(goal.base - goal.grams)}`} • ${goal.used}% terpakai`;
+  $('target-status').textContent = empty ? (simulating(trip) ? 'Semua barang dikeluarkan dalam simulasi.' : 'Trip masih kosong.') : !goal.base ? 'Belum ada barang Base.' : !goal.personal ? `Acuan umum ${formatWeight(goal.grams)} • ${goal.used}% terpakai` : `${goal.ok ? `Sisa ruang: ${formatWeight(goal.grams - goal.base)}` : `Lewat ${formatWeight(goal.base - goal.grams)}`} • ${goal.used}% terpakai`;
   $('target-status').className = `font-mono text-xs ${goal.ok ? 'text-slateMist' : 'text-ember'}`;
   $('pk-cut').hidden = !goal.lines.some(l => l.g.type === 'base');
   KippuPack.hud();
@@ -78,7 +80,7 @@ window.KippuPack = (() => {
     const goal = baseGoal(trip), real = getTripStats(trip, true).base;
     const done = goal.lines.reduce((n, l) => n + (l.packed ? l.qty : 0), 0), all = goal.lines.reduce((n, l) => n + l.qty, 0);
     bar.style.top = `${document.querySelector('header').offsetHeight + 8}px`;
-    bar.textContent = `BASE ${real === goal.base ? '' : formatWeight(real) + ' → '}${formatWeight(goal.base)} • ${goal.badge} • ${done}/${all}`;
+    bar.textContent = `BASE ${real === goal.base ? '' : formatWeight(real) + ' → '}${formatWeight(goal.base)} • ${goal.badge ? goal.badge + ' • ' : ''}${done}/${all}`;
   }
   function goTo(id) {
     catFilter = null;

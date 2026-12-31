@@ -51,10 +51,12 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
 
 
     function applySimulation() { if (!KippuStatus.allow()) return;
-      const trip = activeTrip(), before = trip.items;
+      const trip = activeTrip();
+      if (!trip) return;
+      const before = trip.items;
       trip.items = before.filter(i => !excluded.has(exKey(trip, i.id)));
-      resetSimulation();
       persist();
+      render();
       showToast('Simulasi diterapkan.', () => { trip.items = before; });
     }
 
@@ -185,6 +187,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
     }
 
     function render() {
+      window.KippuExport?.invalidate();
       applyTheme();
       renderTrips();
       renderPack();

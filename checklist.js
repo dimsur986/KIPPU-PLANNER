@@ -41,7 +41,7 @@ function ghost(id) {
 let wasReady = null;
 function packReady() {
   const trip = activeTrip(), goal = baseGoal(trip), box = document.getElementById('pk-ready');
-  const ready = goal.lines.length > 0 && goal.ok && goal.lines.every(l => l.packed);
+  const ready = goal.lines.length > 0 && goal.base > 0 && goal.ok && !simulating(trip) && goal.lines.every(l => l.packed);
   const fresh = ready && wasReady === `${trip.id}:0`;
   wasReady = trip ? `${trip.id}:${ready ? 1 : 0}` : null;
   box.hidden = !ready;

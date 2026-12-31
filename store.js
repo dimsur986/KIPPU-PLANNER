@@ -57,5 +57,5 @@
       rollback() { if (!saved) return null; gen++; return JSON.parse(saved); }
     };
   };
-  g.KippuStore = { open, read, peek: get, stale, write, snaps, createGate };
+  g.KippuStore = { open, read, revision: () => rev, peek: get, stale, write, snaps, createGate };
 })(window);

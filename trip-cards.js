@@ -7,7 +7,6 @@ const TRIP_TEMPLATES = [
 
 function renderTrips() {
   const list = document.getElementById('trips-list');
-  if (assignTripCodes(state.trips) && KippuStatus.is('READY')) persist();
   const cards = state.trips.map(t => {
     const s = getTripStats(t, true), active = t.id === state.activeTripId, lines = tripLines(t, true);
     const ready = lines.reduce((n, l) => n + (l.packed ? l.qty : 0), 0);
@@ -19,7 +18,7 @@ function renderTrips() {
         <div class="tk-top">
           <div class="tk-head">
             <span class="font-mono tk-code">${esc(t.code)}</span>
-            <span class="tk-pill">${active ? '● AKTIF' : 'SIMULASI'}</span>
+            <span class="tk-pill">${active ? '● AKTIF' : 'RENCANA'}${simulating(t) ? ' · SIMULASI' : ''}</span>
             <details class="tk-menu">
               <summary aria-label="Menu ${esc(t.name)}">⋯</summary>
               <div class="bg-white">

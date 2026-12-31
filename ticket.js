@@ -19,7 +19,8 @@ function wrapText(e0, l0, Z, b) {
   }
   return R;
 }
-function drawTicket() { if (!KippuStatus.allow()) return;
+function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) return;
+  KippuExport.changed();
   const e0 = activeTrip(),
     l0 = getTripStats(e0),
     Z = fieldValue('tk-format') === 'story',
@@ -176,70 +177,38 @@ function drawTicket() { if (!KippuStatus.allow()) return;
     w.arc(0, 0, S, 0, 7),
     w.stroke(),
     F(l0.base > 0 && l0.base <= 5e3 ? '軽量' : '登山', 0, 12, Z ? 68 : 52, T, 'Noto Sans JP', 'center'),
-    F(l0.base > 0 && l0.base <= 5e3 ? 'UL ≤5 kg' : 'KIPPU', 0, S - 30, 22, T, void 0, 'center'),
+    F(l0.base > 0 && l0.base <= 5e3 ? '≤5 kg' : 'KIPPU', 0, S - 30, 22, T, void 0, 'center'),
     w.restore(),
     H(TICKET_W / 2, b - 48, 26),
     (ticketName = `kippu-tiket-${Z ? 'story' : 'feed'}.png`),
     (ticketBlob = new Promise((V) => R.toBlob(V, 'image/png'))));
 }
-async function ticketFile() {
-  const e0 = await ticketBlob;
-  if (!await KippuStatus.fresh()) return null;
-  return (e0 || showToast('Gagal membuat PNG.'), e0 && new File([e0], ticketName, { type: 'image/png' }));
-}
-Object.assign(window, {
-  async shareActiveTrip() { if (!await KippuStatus.fresh()) return;
-    if (!activeTrip()) return showToast('Belum ada trip untuk dibagikan.');
-    ticketPhoto = null;
+async function openClassicTicket(session) {
     const e0 = 'w-full min-h-[44px] rounded-lg border px-3 bg-transparent';
-    ((ticketBox().innerHTML = `<div class="space-y-2 text-xs">
+    ticketBox().innerHTML = `<div class="space-y-2 text-xs">
       <label class="block">Ukuran<select id="tk-format" class="${e0} dark:bg-darkCard"><option value="story">Story 1080 × 1920</option><option value="feed">Feed 1080 × 1350</option></select></label>
       <label class="block">Username (opsional)<input id="tk-user" maxlength="30" class="${e0}"></label>
       <label class="block">Foto (opsional)<input id="tk-photo" type="file" accept="image/*" class="${e0} py-2"></label>
       <canvas id="tk-canvas" class="mx-auto max-h-[55vh] max-w-full" role="img" aria-label="Pratinjau tiket trip"></canvas>
       <button id="tk-share" class="${e0}">Bagikan</button>
-      <p>Gambar yang sudah dibagikan tidak bisa ditarik kembali.</p></div>`),
-      document.getElementById('modal-share').classList.remove('hidden'),
-      await Promise.all([
+      <p>Gambar yang sudah dibagikan tidak bisa ditarik kembali.</p></div>`;
+    document.getElementById('modal-share').classList.remove('hidden');
+    await Promise.all([
         document.fonts
           .load('600 40px "Noto Sans JP"', '乗車券登山口山頂軽量基本重手荷物切符')
           .catch(() => {}),
         document.fonts.ready,
-      ]),
-      drawTicket(),
-      ticketBox().querySelector('#tk-format').addEventListener('change', drawTicket),
-      ticketBox().querySelector('#tk-user').addEventListener('input', drawTicket),
-      ticketBox()
-        .querySelector('#tk-photo')
-        .addEventListener('change', async (l0) => {
-          var b;
-          const Z = (b = l0.target.files) == null ? void 0 : b[0];
-          try {
-            ticketPhoto = Z ? await createImageBitmap(Z) : null;
-          } catch {
-            ((ticketPhoto = null), showToast('Foto gagal dibaca.'));
-          }
-          drawTicket();
-        }),
-      ticketBox()
-        .querySelector('#tk-share')
-        .addEventListener('click', async () => {
-          var Z;
-          const l0 = await ticketFile();
-          if (l0) {
-            if (!((Z = navigator.canShare) != null && Z.call(navigator, { files: [l0] })))
-              return showToast('Berbagi tidak didukung. Pakai Unduh PNG.');
-            await navigator.share({ files: [l0] }).catch(() => {});
-          }
-        }));
-  },
-  async downloadTicket() { if (!KippuStatus.allow()) return;
-    const e0 = await ticketFile();
-    if (!e0) return;
-    const l0 = document.createElement('a');
-    ((l0.href = URL.createObjectURL(e0)),
-      (l0.download = e0.name),
-      l0.click(),
-      setTimeout(() => URL.revokeObjectURL(l0.href), 1e3));
-  },
-});
+      ]);
+    if (!KippuExport.current(session)) return;
+    drawTicket();
+    ticketBox().querySelector('#tk-format').onchange = drawTicket;
+    ticketBox().querySelector('#tk-user').oninput = drawTicket;
+    ticketBox().querySelector('#tk-photo').onchange = e => {
+      KippuExport.photo(e.target, bitmap => {
+        ticketPhoto?.close();
+        ticketPhoto = bitmap;
+        drawTicket();
+      });
+    };
+    ticketBox().querySelector('#tk-share').onclick = () => KippuExport.send('share');
+}

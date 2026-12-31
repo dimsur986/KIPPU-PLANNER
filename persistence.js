@@ -7,7 +7,7 @@
       // Data belum terverifikasi: tidak ada yang ditulis, tanpa menandai kegagalan simpan
       if (!app.writable()) return queue.then(() => false);
       failed = false;
-      const data = JSON.parse(JSON.stringify(app.get())), mine = gate.ticket();
+      const data = JSON.parse(JSON.stringify(app.prepare(app.get()))), mine = gate.ticket();
       pending++;
       return queue = queue.then(async () => {
         try {
@@ -31,12 +31,14 @@
       return queue = queue.then(async () => {
         try {
           if (!app.writable(force)) throw new Error('mode baca saja');
-          const next = build();
+          const candidate = build();
+          app.check(candidate);
+          const next = app.normalize(candidate);
           app.check(next);
           await KippuStore.write(next, app.snapshot(label, force));
-          gate.replace(app.normalize(next));
+          gate.replace(next);
           failed = false;
-          app.publish(app.normalize(next));
+          app.publish(next);
           return true;
         } catch (e) {
           app.toast(`Dibatalkan, data lama tetap dipakai: ${e.message}.`, null, true);
