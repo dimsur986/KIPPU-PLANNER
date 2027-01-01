@@ -1,6 +1,6 @@
 ((root)=>{
   const T=(id,en)=>state.lang==='en'?en:id;
-  const name=d=>({pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine'),minimal:'Minimal Stats',split:'Weight Split',receipt:'Trail Receipt'})[d.preset];
+  const name=d=>({pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine'),minimal:'Minimal Stats',split:'Weight Split',receipt:'Trail Receipt',stamp:'Mountain Stamp',compare:'Before & After'})[d.preset];
   function init(d,kind){
     d.classList.add('tr-dialog');
     d.dataset.flow=kind;
@@ -60,7 +60,7 @@
         try{
           const selected=M.selection(source,designs,ids);
           if(exporting){
-            const min=KippuArchive.versionOf(selected.designs)===2?'RC8':'RC7';
+            const min=['','RC7','RC8','RC8.1'][KippuArchive.versionOf(selected.designs)];
             intro.textContent=notes+' '+T('Paket ini memerlukan '+min+' atau lebih baru.','This package requires '+min+' or later.');
             value={ids:new Set(ids)};
             total.textContent=[selected.gear.length+' gear',selected.designs.length+T(' desain',' designs'),

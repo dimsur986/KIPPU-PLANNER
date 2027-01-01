@@ -10,7 +10,11 @@
       Object.keys(b).every(k=>Object.hasOwn(a,k)&&same(a[k],b[k]));
   }
   // Pertahankan format RC7 bila seluruh desain memakai fitur lama.
-  const versionOf=rows=>rows.some(r=>model.modern(r.design.preset)||Object.keys(r.design.on).some(model.modern))?2:1;
+  function versionOf(rows){
+    const presets=rows.flatMap(({design})=>[design.preset,...Object.keys(design.on)]);
+    if(presets.some(k=>k==='stamp'||k==='compare'))return 3;
+    return presets.some(model.modern)?2:1;
+  }
   function encode(state,records){
     const designs=[];
     for(const trip of state.trips){
@@ -22,7 +26,7 @@
   function decode(value,state){
     if(value===undefined)return null;
     const fail=()=>{throw Error('Format desain stiker tidak valid. Data tetap utuh.')};
-    if(!object(value)||![1,2].includes(value.version)||Object.keys(value).length!==2||
+    if(!object(value)||![1,2,3].includes(value.version)||Object.keys(value).length!==2||
        !Array.isArray(value.designs)||value.designs.length>state.trips.length)fail();
     const trips=new Map(state.trips.map(t=>[t.id,t])), seen=new Set();
     const rows=value.designs.map(item=>{

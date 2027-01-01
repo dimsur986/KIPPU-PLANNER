@@ -102,5 +102,5 @@ $('bk-summary').textContent=state.trips.length+' trip · '+state.gear.length+' g
 translate()}
 const info=m=>`${m.name} (estimasi referensi): ${m.nightTempMinC}–${m.nightTempMaxC} °C, sleep system comfort ${m.nightTempMinC-3} s/d ${m.nightTempMinC} °C. Air ${m.waterAvailability}. ${m.waterNotes} Gaya: ${m.recommendedStyle}.`;
 function hint(){const m=MOUNTAIN_PRESETS.find(p=>p.name===$('trip-mountain').value);$('v3-hint').textContent=m?info(m):''}
-window.KippuV3={label:labelDialog,render:ui,hint,tier,consumables,clean};
+window.KippuV3={elevation:name=>MOUNTAIN_PRESETS.find(m=>m.name===name)?.elevationM,label:labelDialog,render:ui,hint,tier,consumables,clean};
 })();

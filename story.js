@@ -84,9 +84,17 @@
   }
 
   const modal=document.getElementById('modal-share');
+  // Pantau ukuran layar hanya selama panel berbagi terbuka.
+  const viewport=window.visualViewport;
+  function resizeShare(){
+    if(!box||!viewport||Math.abs(viewport.scale-1)>.01)return;
+    modal.style.setProperty('--share-h',Math.floor(viewport.height)+'px');
+    modal.style.setProperty('--share-top',Math.round(viewport.offsetTop)+'px');
+    modal.classList.toggle('st-keyboard',viewport.height<innerHeight-115);
+  }
   function setMode(next){
     if(!KippuExport.current())return;
-    mode=next;
+    mode=next;resizeShare();
     modal.classList.toggle('studio-open',mode==='sticker');
     ticketBox().firstElementChild.hidden=mode!=='klasik';
     box.querySelector('#st-card').hidden=mode!=='ticket';
@@ -101,7 +109,9 @@
     const en=state.lang==='en';
     box=document.createElement('div');
     box.id='st-modes';
-    box.innerHTML=`<div class="mode-row"><button data-mode="klasik">${en?'Classic':'Klasik'}</button><button data-mode="ticket">${en?'Card':'Kartu'} 9:16</button><button data-mode="sticker">Sticker Studio</button></div>
+    viewport?.addEventListener('resize',resizeShare);
+    viewport?.addEventListener('scroll',resizeShare);
+    box.innerHTML=`<div class="mode-row"><button data-mode="klasik">${en?'Classic':'Klasik'}</button><button data-mode="ticket">${en?'Card':'Kartu'} 9:16</button><button data-mode="sticker">Sticker Studio · 8</button></div>
       <div id="st-card" hidden><label>${en?'Theme':'Tema'} <select id="st-theme"><option value="paper">Paper Light</option><option value="night">Night Camp</option></select></label>
       <canvas width="1080" height="1920" aria-label="Kartu 9:16" class="mx-auto max-h-[55vh] max-w-full"></canvas></div>
       <section id="studio" hidden></section>`;
@@ -114,6 +124,8 @@
       ...['400 20px Inter','600 20px Inter',`700 20px ${HEAD}`,`600 20px ${MONO}`].map(f=>document.fonts.load(f).catch(()=>{}))]);
     if(!KippuExport.current(session)){instance?.dispose();return}
     studio=instance;
+    const picker=box.querySelector('#st-mode');
+    picker.onchange=()=>{const next=picker.value;picker.value='sticker';setMode(next)};
     box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
     setMode(initial==='sticker'?'sticker':'klasik');
   }
@@ -123,7 +135,11 @@
     return {name:'kippu-'+activeTrip().code+'-ticket.png',blob:await new Promise(r=>canvas.toBlob(r,'image/png'))};
   }
   function dispose(){
-    modal.classList.remove('studio-open');
+    viewport?.removeEventListener('resize',resizeShare);
+    viewport?.removeEventListener('scroll',resizeShare);
+    modal.classList.remove('studio-open','st-keyboard');
+    modal.style.removeProperty('--share-h');
+    modal.style.removeProperty('--share-top');
     studio?.dispose();studio=box=canvas=null;
   }
   KippuExport.register({open,output,dispose});

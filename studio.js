@@ -11,13 +11,14 @@ window.KippuStudio=async function(root,session,info){
   const lines=new Map(info.lines.map(x=>[x.g.id,x]));
   const validIds=new Set(session.trip.items.map(i=>i.id));
   let d=M.read(record?.design,validIds),seq=record?.seq||0;
+  if(!record?.design&&document.documentElement.hasAttribute('data-local-studio'))d.preset='stamp';
   const hist=M.history(d);
   let photo=null,format='compact',preview=M.modern(d.preset),tab='design',selected='',layout,gesture=null,conflict=false,queued=null,saving=false;
   const icon=(shape)=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${shape}"/></svg>`;
   const button=(key,title,path)=>`<button id="st-${key}" title="${title}" aria-label="${title}">${icon(path)}</button>`;
   const slider=(key,name,min,max,suffix='%')=>`<label class="studio-range"><span>${name}</span><input type="range" min="${min}" max="${max}" id="st-${key}" data-range="${key}" data-unit="${suffix}"><output for="st-${key}"></output></label>`;
   const chips=(key,list)=>`<div class="studio-chips" data-group="${key}">${list.map(([v,t])=>`<button data-value="${v}">${t}</button>`).join('')}</div>`;
-  const names={ridge:T('Gunung','Ridge'),trip:'Trip',identity:'KIPPU',percent:'%',barcode:T('Garis','Bars'),nama:T('Nama','Name'),berat:T('Berat','Weight'),totalbase:'Total Base',merek:T('Merek','Brand'),bingkai:T('Bingkai','Frame'),exifbar:'EXIF Bar',crosshair:'Crosshair',koordinat:T('Lokasi','Location'),masthead:'KIPPU',noedisi:T('Edisi','Issue'),skinout:'Skin-Out',tanggal:T('Tanggal','Date')};
+  const names={duration:T('Durasi','Duration'),altitude:T('Elevasi','Elevation'),ridge:T('Gunung','Ridge'),trip:'Trip',identity:'KIPPU',percent:'%',barcode:T('Garis','Bars'),nama:T('Nama','Name'),berat:T('Berat','Weight'),totalbase:'Total Base',merek:T('Merek','Brand'),bingkai:T('Bingkai','Frame'),exifbar:'EXIF Bar',crosshair:'Crosshair',koordinat:T('Lokasi','Location'),masthead:'KIPPU',noedisi:T('Edisi','Issue'),skinout:'Skin-Out',tanggal:T('Tanggal','Date')};
   const presets=[
     ['pin','Pin Label','<circle cx="15" cy="37" r="4" fill="#ff9167"/><path d="M18 35L39 17H85M39 24H67" stroke="white" stroke-width="2.5"/>'],
     ['exif','Viewfinder EXIF','<path d="M19 18V9H30M70 9H81V18M19 32V41H30M70 41H81V32M43 25H57M50 18V32" stroke="white" stroke-width="2"/><circle cx="30" cy="18" r="2.7" fill="#ff9167"/>'],
@@ -25,9 +26,17 @@ window.KippuStudio=async function(root,session,info){
     ['minimal','Minimal Stats','<text x="10" y="15" font-size="8" fill="white" font-family="monospace">BASE WEIGHT</text><text x="9" y="39" font-size="24" font-family="Inter" font-weight="700" fill="white">270 g</text><path stroke="#ff9467" stroke-width="2" d="M70 17L80 8L91 17"/>'],
     ['split','Weight Split','<circle cx="30" cy="25" r="15" stroke="#62B59A" stroke-width="7"/><circle cx="30" cy="25" r="15" stroke="#80AEEA" stroke-width="7" stroke-dasharray="72 94"/><circle cx="30" cy="25" r="15" stroke="#F6804E" stroke-width="7" stroke-dasharray="45 94"/><path d="M57 14H86M57 25H78M57 36H83" stroke="white" stroke-width="3"/>'],
     ['receipt','Trail Receipt','<path d="M27 8H73M27 15H73M27 22H52M62 22H73M27 29H48M62 29H73" stroke="white" stroke-width="2.5"/><path d="M27 39H73" stroke="white" stroke-dasharray="2 3 4 2" stroke-width="7"/>']
+    ,['stamp','Mountain Stamp','<g stroke="white" stroke-width="2"><circle cx="50" cy="25" r="21"/><circle cx="50" cy="25" r="17" stroke-dasharray="2 4"/><path d="M36 30L47 17L52 23L56 20L64 30ZM43 34H57"/></g><circle cx="55" cy="15" r="3" fill="#ff9057"/>'],
+    ['compare','Before &amp; After','<path stroke="#fc9b71" stroke-width="7" d="M17 14H81"/><path stroke="#9be0bf" stroke-width="7" d="M17 34H58"/><path stroke="white" stroke-width="2" d="M74 25V39M68 33L74 39L80 33"/>']
   ];
+  presets.push(...presets.splice(0,3));
   root.innerHTML=`
     <div class="st-tools">
+      <label class="st-switch">Studio ${icon('M6 9L12 15L18 9')}
+        <select id="st-mode" aria-label="${T('Pilih mode berbagi','Share mode')}">
+          <option value="sticker">Sticker Studio · 8</option><option value="ticket">${T('Kartu','Card')} 9:16</option><option value="klasik">${T('Klasik','Classic')}</option>
+        </select>
+      </label>
       ${button('undo',T('Urungkan','Undo'),'M9 5L3 11L9 17M3 11H14Q21 11 21 19')}
       ${button('redo',T('Ulangi','Redo'),'M15 5L21 11L15 17M21 11H10Q3 11 3 19')}
       <div class="st-trip"><b></b><small id="st-saved" role="status"></small></div>
@@ -47,10 +56,12 @@ window.KippuStudio=async function(root,session,info){
       <button id="st-add">${icon('M12 5V19M5 12H19')} Pin</button>
       <label class="pick-photo">${icon('M3 5H21V19H3ZM3 17L9 11L14 16L17 13L21 17M16 9H16.1')}<span id="st-pick-label"></span><input type="file" accept="image/*" id="st-photo"></label>
     </div>
-    <div id="st-tabs">${[['design',T('Desain','Design')],['look',T('Gaya','Style')],['parts',T('Elemen','Elements')],['photo',T('Foto','Photo')]].map(([key,t])=>`<button data-panel="${key}">${t}</button>`).join('')}</div>
+    <div id="st-tabs">${[['design',T('Desain · 8','Design · 8')],['look',T('Gaya','Style')],['parts',T('Elemen','Elements')],['photo',T('Foto','Photo')]].map(([key,t])=>`<button data-panel="${key}">${t}</button>`).join('')}
+      <button id="st-grid" aria-pressed="false" aria-controls="st-scroll" aria-label="${T('Tampilkan semua desain','Show all designs')}">${icon('M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z')}</button>
+    </div>
     <div id="st-scroll">
       <div data-page="design">
-        <div class="st-presets">${presets.map(([key,t,svg])=>`<button data-preset="${key}"><svg aria-hidden="true" viewBox="0 0 100 50" fill="none">${svg}</svg><b>${t}</b></button>`).join('')}</div>
+        <div class="st-presets" aria-label="${T('8 desain, 5 baru','8 designs, 5 new')}">${presets.map(([key,t,svg])=>`<button data-preset="${key}" ${M.modern(key)?'data-new="'+T("Baru","New")+'"':''}><svg aria-hidden="true" viewBox="0 0 100 50" fill="none">${svg}</svg><b>${t}</b></button>`).join('')}</div>
         <div class="st-line"><button id="st-reuse">${T('Pakai desain trip lain','Use another design')}</button><button id="st-reset">${T('Atur ulang','Reset')}</button></div>
         <small id="st-tip"></small>
       </div>
@@ -128,16 +139,28 @@ window.KippuStudio=async function(root,session,info){
   }
   const activePins=()=>d.pins.filter(p=>lines.has(p.gearId));
   const picked=()=>d.pins.find(p=>p.gearId===selected);
+  const rail=$('.st-presets');
+  function showSelection(){
+    if(!shown()||tab!=='design'||root.classList.contains('zoomed'))return;
+    const item=rail.querySelector('[aria-pressed=true]');
+    if(!item||!item.offsetWidth)return;
+    const host=rail.getBoundingClientRect(),card=item.getBoundingClientRect();
+    if(rail.scrollWidth>rail.clientWidth+1&&(card.left<host.left||card.right>host.right))
+      rail.scrollLeft+=card.left-host.left-(host.width-card.width)/2;
+  }
+  const galleryObserver=new ResizeObserver(showSelection);
+  galleryObserver.observe(rail);
   function setPanel(name){
-    tab=name;
+    tab=name;root.dataset.activePanel=name;
     all('[data-panel]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.panel===tab));
     all('[data-page]').forEach(n=>n.hidden=n.dataset.page!==tab);
-    $('#st-scroll').scrollTop=0;
+    $('#st-scroll').scrollTop=0;showSelection();
   }
   function sync(){
     $('#st-undo').disabled=!hist.back;$('#st-redo').disabled=!hist.forward;
     $('#st-ratio').value=d.ratio;
     all('[data-preset]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.preset===d.preset));
+    showSelection();
     all('[data-group]').forEach(g=>{
       const key=g.dataset.group;
       const value=d[key];
@@ -172,7 +195,7 @@ window.KippuStudio=async function(root,session,info){
   function fit(){
     if(!shown())return;
     const target=resultCanvas.hidden?cv:resultCanvas;
-    const k=Math.min((stage.clientWidth-22)/target.width,(stage.clientHeight-18)/target.height);
+    const k=Math.min((stage.clientWidth-12)/target.width,(stage.clientHeight-10)/target.height);
     const box=resultCanvas.hidden?frame:resultCanvas;
     box.style.width=Math.max(1,target.width*k)+'px';box.style.height=Math.max(1,target.height*k)+'px';
   }
@@ -210,6 +233,7 @@ window.KippuStudio=async function(root,session,info){
       layout.crowded?T('Label berdekatan. Geser atau rapikan label.','Labels overlap. Move or arrange them.'):
       moving?T('Mengatur posisi…','Positioning…'):
       (format==='combo'?T('PNG dengan foto','PNG with photo'):T('PNG transparan','Transparent PNG'))+' · '+out.width+' × '+out.height;
+    if(!moving&&d.preset==='compare'&&!info.sim)status.textContent+=T(' · Coba Pangkas Beban di Pack',' · Try cutting weight in Pack');
     status.classList.toggle('st-alert',layout.empty||layout.crowded);
     KippuExport.changed(layout.empty||moving);
     fit();
@@ -296,7 +320,22 @@ window.KippuStudio=async function(root,session,info){
       case 'st-close':return closeModals();
       case 'st-undo':return undo(false);
       case 'st-redo':return undo(true);
-      case 'st-expand':b.setAttribute('aria-pressed',root.classList.toggle('zoomed'));return;
+      case 'st-grid':{
+        const grid=root.classList.toggle('all-designs');
+        b.setAttribute('aria-pressed',grid);
+        b.setAttribute('aria-label',grid?T('Geser desain','Swipe designs'):T('Tampilkan semua desain','Show all designs'));
+        b.innerHTML=icon(grid?'M2 5H9V19H2ZM14 5H21V19H14Z':'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z');
+        $('#st-scroll').scrollTop=0;showSelection();return;
+      }
+      case 'st-expand':{
+        const zoom=root.classList.toggle('zoomed');
+        root.parentElement.classList.toggle('st-focus',zoom);
+        b.setAttribute('aria-pressed',zoom);
+        b.title=zoom?T('Kembali ke editor','Back to editor'):T('Perbesar pratinjau','Expand preview');
+        b.setAttribute('aria-label',b.title);
+        b.innerHTML=icon(zoom?'M9 3V9H3M15 3V9H21M9 21V15H3M15 21V15H21':'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15');
+        fit();showSelection();return;
+      }
       case 'st-add':{
         const n=activePins().length;
         return picker([.32,.68,.48,.24,.76][n%5],.25+((n*17)%50)/100);
@@ -394,7 +433,7 @@ window.KippuStudio=async function(root,session,info){
     commit();
   };
   function dispose(){
-    observer.disconnect();document.removeEventListener('keydown',keyboard);
+    galleryObserver.disconnect();observer.disconnect();document.removeEventListener('keydown',keyboard);
     if(shareDialog.open&&shareDialog.dataset.picker==='studio')shareDialog.close();
     photo?.close();photo=null;
     back.width=cv.width=resultCanvas.width=1;

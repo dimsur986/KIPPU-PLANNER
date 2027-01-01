@@ -2,8 +2,9 @@
 ((root)=>{
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const elements={pin:['nama','berat','totalbase','merek'],exif:['bingkai','exifbar','crosshair','koordinat'],mag:['masthead','noedisi','skinout','tanggal'],
-    minimal:['ridge','trip','identity'],split:['trip','percent','identity'],receipt:['trip','tanggal','barcode','identity']};
-  const modern=k=>['minimal','split','receipt'].includes(k);
+    minimal:['ridge','trip','identity'],split:['trip','percent','identity'],receipt:['trip','tanggal','barcode','identity'],
+    stamp:['tanggal','altitude','duration','identity'],compare:['trip','percent','identity']};
+  const modern=k=>['minimal','split','receipt','stamp','compare'].includes(k);
   const enabled=d=>d.on[d.preset]||elements[d.preset];
   const defaults=()=>({
     preset:'pin',color:'white',style:'shadow',font:100,opacity:100,

@@ -164,3 +164,63 @@ html.night .ck-type button[aria-pressed=true]{border:1px solid var(--ink)}
 #modal-share input[type=file]{max-width:100%;min-width:0}
 #modal-share .grid>*{min-width:0}
 #modal-share .st-preset-card{white-space:normal;line-height:1.35;min-height:44px}
+
+/* RC8.2 — ruang konten ponsel, judul panjang, dan area aman layar. */
+@media(max-width:430px),(max-height:559px){
+ html{scroll-padding-block:calc(60px + env(safe-area-inset-top,0px)) calc(66px + env(safe-area-inset-bottom,0px))}
+ #app>header{padding:calc(4px + env(safe-area-inset-top,0px)) 12px 4px!important}
+ #app>main{padding:10px 12px calc(78px + env(safe-area-inset-bottom,0px))!important}
+ #app>main>section{margin-top:0}
+ #app>main>section>:not([hidden])~:not([hidden]){margin-top:10px}
+ nav>div{height:calc(54px + env(safe-area-inset-bottom,0px))!important}
+ nav .nav-btn{min-height:48px}
+ #toast{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+ #view-pack .pk-trip{flex:1;gap:5px}
+ #view-pack .pk-trip select{flex:1;font-size:16px;max-width:100%;text-overflow:ellipsis}
+ .pk-head>button{padding-inline:8px}
+ #pk-summary{padding:12px}
+ #pk-summary>:not([hidden])~:not([hidden]){margin-top:8px}
+ #pk-summary .pk-row>div{min-width:0;overflow-wrap:anywhere}
+ #pk-hud{max-width:calc(100% - 16px);white-space:normal;text-align:center;overflow-wrap:anywhere}
+ .pk-donut{gap:9px}
+ .pk-donut svg{width:clamp(87px,28vw,114px)}
+ .pk-donut button{padding-inline:4px;gap:5px}
+ .pk-donut span{overflow-wrap:anywhere}
+ .pk-cols>div{min-width:0;overflow-wrap:anywhere}
+ #view-pack :is(#top-heavy,.ck-sub){overflow-wrap:anywhere}
+ #view-trips :is(h3,.tk-top p),.lk-pill,#locker-list h3{overflow-wrap:anywhere;max-width:100%}
+ .tk-top,.tk-bottom{padding:9px 12px}
+ .tk-weights{justify-content:space-between;gap:4px;flex-wrap:wrap}
+ .tk-skin{margin-left:0}
+ .tk-foot{flex-wrap:wrap}
+ .tk-foot button{padding-inline:10px}
+ .tk-templates div{flex-wrap:wrap}
+ .tk-templates button{flex-basis:76px;min-height:44px}
+ #unit-toggle{flex:none;white-space:nowrap}
+ #view-profile .divide-y>.p-4,#bk-panel{padding:12px}
+ #view-profile .divide-y>.flex{gap:8px}
+ #view-locker #locker-chips{gap:3px}
+ #locker-chips .lk-chip{padding-inline:7px;min-height:44px}
+ #locker-sort{padding-inline:6px;min-height:44px}
+ #gear-sheet,#modal-trip>div{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4px);overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ #app :is(input[type=search],input[type=number],input[type=text],input:not([type]),textarea){font-size:16px}
+}
+@media(max-width:355px){
+ #app>main{padding-inline:9px!important}
+ .pk-head{gap:4px}
+ #pk-code{padding-inline:4px;font-size:10px}
+ #view-pack .pk-trip select{font-size:15px}
+ #stat-base-weight{font-size:34px}
+ .pk-donut button{font-size:11px}
+ #view-pack>.p-4{padding:11px}
+ .ck-card{padding-inline:6px}
+ #locker-chips .lk-chip{padding-inline:4px}
+ #locker-sort{font-size:10px}
+}
+@media(max-height:455px) and (orientation:landscape){
+ #app>header{position:static}
+ #pk-hud{display:none}
+ #app>main{padding-top:6px!important}
+ nav>div{height:calc(46px + env(safe-area-inset-bottom,0px))!important}
+ nav .nav-btn{flex-direction:row;gap:5px;min-height:44px}
+}
