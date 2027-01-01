@@ -20,6 +20,7 @@ function addEl(e0, l0 = '', Z = shareDialog, b) {
 }
 function openDialog(e0) {
   (stopCamera(),
+    shareDialog.setAttribute('aria-label',e0),
     shareDialog.replaceChildren(),
     addEl('button', 'Tutup', shareDialog, () => shareDialog.close()),
     (addEl('h3', e0).className = 'font-bold text-lg'),

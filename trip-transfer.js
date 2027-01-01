@@ -25,7 +25,7 @@
     return file.payload;
   }
   function sameGear(a,b){
-    return a&&b&&['name','weight','type','category','brand'].every(k=>a[k]===b[k])&&(!b.photo||a.photo===b.photo);
+    return a&&b&&['name','weight','type','category','brand','weightSource'].every(k=>a[k]===b[k])&&(!b.photo||a.photo===b.photo);
   }
   function allocate(id,used,reserved){
     if(!used.has(id)){used.add(id);return id}

@@ -35,8 +35,12 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
         document.getElementById('gear-weight').value = g.weight;
         document.getElementById('gear-type').value = g.type;
         document.getElementById('gear-brand').value = g.brand || '';
+        document.getElementById('gear-source').value = g.weightSource || '';
         cat.value = g.category;
       }
+      document.getElementById('gear-details').open=!!g;
+      cat.onchange=()=>document.getElementById('gear-category-name').textContent=cat.value;
+      cat.onchange();
       // Checkbox "sekaligus tambahkan ke trip aktif": hanya relevan saat menambah gear baru
       const trip = activeTrip(), addRow = document.getElementById('gear-add-trip-row'), addBox = document.getElementById('gear-add-trip');
       addRow.hidden = !!g || !trip;

@@ -58,6 +58,7 @@ window.KippuExport = (() => {
       await editor.open(s, initial);
       if (!current(s)) return;
       s.ready = true;
+      window.KippuAccess?.shareReady();
       controls();
     } catch (e) {
       if (session === s) { close(); notice('Pratinjau gagal. Buka Bagikan kembali.'); }

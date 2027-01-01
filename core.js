@@ -1,4 +1,5 @@
 (function (g) {
+  const WEIGHT_SOURCES = ['measured','maker','estimate'];
   const TYPES = ['base', 'worn', 'consumable'];
   const safeId = v => String(v ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
   const obj = v => v && typeof v === 'object';
@@ -100,5 +101,5 @@
   }
   // Contoh bawaan lama: ID, nama, berat, tipe, dan kategori harus cocok semuanya
   const isLegacySample = x => /^(g1|qr_\d+)$/.test(x.id) && ['KIPPU Hop 25 (Demo Spec)', 'KIPPU Hop 25 (Batch 01)'].includes(x.name) && x.weight === 385 && x.type === 'base' && x.category === 'Packs';
-  g.KippuCore = { TYPES, safeId, validate, validateGroup, syncGroup, cleanIncoming, repair, groupTotals, stats, isLegacySample, isLegacyRow };
+  g.KippuCore = { WEIGHT_SOURCES, TYPES, safeId, validate, validateGroup, syncGroup, cleanIncoming, repair, groupTotals, stats, isLegacySample, isLegacyRow };
 })(typeof window === 'undefined' ? globalThis : window);

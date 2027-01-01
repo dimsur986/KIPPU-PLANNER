@@ -1,0 +1,86 @@
+/* KIPPU Brand Development V2.0 · tampilan Planner. Warna kategori tidak dipakai sebagai tinta teks kecil. */
+:root{
+ --basalt:#1e2321;--moss:#2f483e;--ember:#d65a31;--slate:#7e8c85;
+ --cloud:#f3f4f1;--mint:#5c9b82;--amber:#e09f3e;
+ --figure:600 14px/1.35 'IBM Plex Mono',monospace;
+}
+:root:not(.dark){
+ --canvas:var(--cloud);--card:#fff;--ink:var(--basalt);--ink2:#35483e;--muted:#3c4e45;
+ --brand:#8c3318;--stamp:#87351f;--pine:var(--moss);--sage:#dee8e1;--action-ink:#fff;
+ --base:var(--moss);--worn:var(--slate);--cons:var(--amber);--ok:#25513f;--ok-bg:#e2efe7;
+ --line:#d7dfd9;--ticket-line:#919f96;--stub:#f7f9f6;--ticket-green:var(--moss);
+ --paper-ink:var(--cloud);--focus:var(--moss);--danger:#9a211b;
+}
+html.dark:not(.night){
+ --canvas:#121514;--card:#1a1e1c;--ink:var(--cloud);--ink2:#d0dcd5;--muted:#bfcec5;
+ --brand:#ffb094;--pine:#b1d6c0;--sage:#293e36;--action-ink:#121514;--ok:#b4e4c5;
+ --base:var(--moss);--worn:var(--slate);--cons:var(--amber);--line:#34413a;
+ --ticket-green:var(--moss);--paper-ink:var(--cloud);--stub:#1e2823;--ticket-line:#87978d;--danger:#ffaaa4;
+}
+#app header .planner-title{display:flex;align-items:center;gap:14px;font:700 18px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.025em;color:var(--ink)}
+#app header #wordmark{width:96px;height:30px;flex:none}
+#app img[src$="KIPPU-06.svg"]{object-fit:contain}
+#app main>section>h2,#app main>section>div:first-child h2,#app main .trip-body h3,.pack-heading h3,.quick-title{font-weight:700}
+#app .ticket-code,#app [id^=stat-],.weight-key,.rail-state,.ck-sum,#pk-code,.pk-cols,.trip-data{font-variant-numeric:tabular-nums}
+#app .trip-data{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+#app .trip-data>span:first-child{flex:1 1 auto;min-width:0}
+#app .trip-data .trip-weight,#app #stat-ul-badge{
+ font:600 12px/1.4 'IBM Plex Mono',monospace;letter-spacing:0;white-space:nowrap;
+ color:var(--pine);background:var(--sage);border:1px solid transparent;
+ border-radius:6px;padding:2px 7px;
+}
+#app .trip-data .trip-weight{font-size:12px;background:transparent;border-color:var(--line)}
+#app .rail-destination+p{padding-bottom:10px}
+#app .rail-line i:after{background:var(--ember);border-color:var(--stub);box-shadow:0 0 0 1px var(--pine)}
+.night #app .rail-line i:after{background:var(--pine)}
+#app .rail-line i[style*="width:0%"]:after{background:var(--stub)}
+#app .rail-destination h3{font-weight:700}
+#app .rail-state{font-weight:500}
+#app #view-pack>#pk-summary{margin-top:4px}
+#app #pk-summary>.weight-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:1px}
+#app #view-pack #stat-base-weight{font:600 clamp(36px,11.8vw,53px)/1.17 'IBM Plex Mono',monospace;letter-spacing:-.057em;color:var(--pine)}
+#app #stat-ul-badge{margin-left:auto;font-size:14px;padding:4px 9px}
+#app #pk-summary>.flex{height:9px;margin-top:8px}
+#app #pk-summary>.weight-key{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 6px;margin-top:6px;color:var(--ink2)}
+.weight-key div,.weight-key dt{display:flex;align-items:center;gap:4px}
+.weight-key dt{font:500 12px/1.4 Inter,sans-serif}
+.weight-key dd{font:600 12px/1.4 'IBM Plex Mono',monospace;color:var(--ink);white-space:nowrap}
+.weight-key dt:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--base)}
+.weight-key div:nth-child(2) dt:before{background:var(--worn)}
+.weight-key div:nth-child(3) dt:before{background:var(--cons)}
+html.dark:not(.night) .weight-key div:first-child dt:before{box-shadow:0 0 0 1px var(--mint)}
+#app #pk-more summary{min-height:44px}
+#app #stat-total-weight,#app #pk-personal{font:var(--figure)}
+#app #pk-personal{font-size:13px}
+#app .pk-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .pk-cols dt,#app #pk-level{font-size:12px}
+#app .pk-cols dd{font:var(--figure)}
+#app #locker-list .source-note{display:block;margin-top:3px;font:500 12px/1.4 Inter,sans-serif;color:var(--pine)}
+#gear-details[open] > div{margin-block:10px}
+#gear-details #gear-source{font-size:16px}
+#app .neeko-note{display:grid;gap:5px;color:var(--ink);font:400 14px/1.45 Inter,sans-serif;background:var(--card);border:1px dashed var(--ticket-line);padding:12px;border-radius:10px}
+.neeko-note strong{font:700 16px 'Plus Jakarta Sans',sans-serif}
+#app #view-pack [data-open=false] .ck-sum{color:var(--ink2)}
+#app #view-profile img[alt=KIPPU]{margin-block:10px}
+#app #view-profile #build-version{font-family:'IBM Plex Mono',monospace}
+#app #view-profile .text-slateMist{color:var(--muted)!important}
+#app #view-profile .font-mono,#app #view-profile .text-xs{font-size:12px}
+html:not(.night) #app :is(#btn-png,#studio:not(.quick) #st-download2){background:var(--pine)!important;color:var(--action-ink)!important}
+html:not(.night) #studio .st-presets button[data-new]:after{background:var(--moss);color:#fff}
+html:not(.night) #app #studio [data-group=color] [data-value=terracotta]:before{background:var(--ember)}
+html:not(.night) #app #studio [data-group=color] [data-value=dark]:before{background:var(--basalt)}
+html:not(.night) #app .tk-on .summit span{background:var(--cloud);color:#84341a}
+#app #target-status{font-size:13px}
+#app #view-pack .base-title{font:600 12px/1.4 Inter,sans-serif;letter-spacing:.13em}
+@media(max-width:355px){
+ #app .weight-key div,#app .weight-key dt{gap:3px}
+ #app .weight-key dt{font-size:11px}
+ #app .weight-key dd{font-size:11px}
+ #app nav .nav-btn span{font-size:11px}
+ #app .trip-data{font-size:13px;gap:4px}
+ #app .trip-data .trip-weight{padding-inline:4px}
+}
+@media(max-height:580px){
+ #app #view-pack #stat-base-weight{font-size:36px}
+ #app #view-pack>#pk-summary{margin-top:0}
+}

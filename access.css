@@ -1,0 +1,87 @@
+/* RC11. Ikuti palet dan ukuran sistem tanpa mengubah kanvas ekspor. */
+:root{--field:#829289;--focus:#0b644e}
+html.dark{--field:#84998e;--focus:#baffd6}
+html.night{--field:#ad5b5b;--focus:#ffaaaa;--muted:#ed8985;--brand:#ef8682;--ink2:#e48884;--ticket-green:#331414}
+html{scroll-padding-top:60px}
+#app #gear-add-trip-row[hidden]{display:none}
+:where(button,input,select,summary,a,textarea):focus-visible{outline:3px solid var(--focus)!important;outline-offset:2px;box-shadow:0 0 0 2px var(--canvas)}
+:where(.ck-type,.ck-step,.sheet-head,.st-presets,.nav-btn) :focus-visible,
+#app .nav-btn:focus-visible,#studio button:focus-visible,.action-sheet button:focus-visible{outline-offset:-3px}
+#app section[id^=view-]:focus,#app [role=dialog]:focus{outline:none}
+#app nav .nav-btn span{font-size:12px}
+#app nav .nav-btn{position:relative}
+#app nav .nav-btn[aria-current=page]:before{content:"";position:absolute;top:0;width:28px;height:3px;background:var(--pine);border-radius:0 0 4px 4px}
+#app :is(#modal-gear,#modal-trip) label.font-mono{font:600 14px/1.4 Inter,sans-serif;text-transform:none;letter-spacing:normal;color:var(--ink2)!important}
+#app :is(#modal-gear,#modal-trip) label span{font:400 13px/1.4 Inter,sans-serif}
+#app :is(#gear-sheet,#modal-trip>div){max-height:calc(100dvh - env(safe-area-inset-top,0px) - 6px);overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#app :is(#modal-gear,#modal-trip) :is(input:not([type=checkbox]),select),#locker-search{border:1px solid var(--field)!important;background-color:var(--card);font-size:16px;min-width:0;color:var(--ink)}
+#app input::placeholder{color:var(--ink2);opacity:1}
+#app :is(#modal-gear,#modal-trip) button[aria-label="Tutup"],.tk-menu .sheet-close{width:44px;min-width:44px;height:44px;border-radius:50%;font:400 25px Inter,sans-serif;color:var(--ink)!important;background:var(--canvas);border:1px solid var(--line);display:grid;place-items:center}
+#app :is(#gear-submit,#trip-submit,#pk-studio){min-height:48px;font-size:16px}
+#gear-add-trip-row{font-size:13px;min-height:44px}
+#app #locker-list .lk-row .text-mint{color:var(--ink)!important}
+#app #view-locker :is(.lk-chip,#locker-sort){min-width:44px}
+#app #toast{font:500 14px/1.4 Inter,sans-serif;letter-spacing:0;border-radius:14px}
+#toast button{color:#ffbfa9!important;min-height:44px}
+#toast:has(button){padding-block:3px}
+#app #theme-icon{font-family:Inter,sans-serif;font-variant-emoji:text}
+#app #pack-items-list .ck-card[data-open=true]{scroll-margin-block:4px}
+#pack-items-list .ck-sub{font:500 12px/1.4 'IBM Plex Mono',monospace;color:var(--ink2)}
+#pack-items-list .ck-two{display:grid;grid-template-columns:1fr auto 44px;gap:7px;padding:0 3px}
+#pack-items-list .ck-card[data-open=false] .ck-two{display:none}
+#pack-items-list .ck-type{grid-column:1/-1;background:var(--card)}
+#pack-items-list .ck-type button{flex:1;min-width:44px;font:550 14px Inter,sans-serif;color:var(--ink2)}
+#pack-items-list .ck-type button[aria-pressed=true]{color:var(--action-ink)!important;background:var(--pine);font-weight:700}
+.ck-type button[aria-pressed=true]:before{content:'✓ ';font-size:13px}
+#pack-items-list .ck-step{width:max-content;background:var(--card);color:var(--ink)}
+#pack-items-list .ck-step button{width:44px;font-size:20px}
+#pack-items-list .ck-step span{min-width:26px;font-size:15px;font-weight:600}
+#pack-items-list .ck-eye{display:flex;gap:6px;align-items:center;justify-content:center;width:auto;font:550 13px Inter,sans-serif;color:var(--ink);padding:0 7px}
+.ck-eye svg{flex:none}
+#pack-items-list .ck-two summary,.rail-destination .tk-menu summary,.tk-next .tk-menu summary{width:44px;height:44px;font:700 21px Inter,sans-serif;color:var(--pine);border-radius:50%}
+.tk-menu summary{background:radial-gradient(circle closest-side,var(--sage) 72%,transparent 76%)}
+#pack-items-list .ck-ghost .ck-one>div,.ck-ghost .ck-sum span{opacity:1;color:var(--ink2)}
+#pack-items-list .ck-ghost .ck-name{color:var(--ink2)}
+#app .ck-one input{border-color:var(--ink2)!important}
+#app .ck-one input:checked{background:var(--pine)!important;border-color:var(--pine)!important}
+.tk-menu>div{display:none}
+html:has(dialog.action-sheet[open]),html:has(#app>[aria-modal=true]:not(.hidden)){overflow:hidden}
+dialog.action-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(460px,100%);max-width:100%;max-height:calc(100dvh - max(14px,env(safe-area-inset-top,0px)));border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--ink);padding:0 16px calc(12px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;box-shadow:0 -5px 32px #142e2517;scroll-padding-top:80px}
+dialog.action-sheet::backdrop{background:rgba(10,25,20,.44)}
+.action-sheet .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px 12px;border-bottom:1px dashed var(--ticket-line);margin-bottom:5px;position:sticky;top:0;background:var(--card)}
+#app .action-sheet .sheet-head h3{font:700 19px/1.35 'Plus Jakarta Sans',sans-serif;letter-spacing:-.025em;margin:0;text-align:left;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#app .action-sheet>div:last-child button{display:flex;align-items:center;gap:14px;min-height:48px;height:auto;width:100%;border:0;padding:10px 9px;border-radius:10px;text-align:left;font:500 16px/1.35 Inter,sans-serif;color:var(--ink);white-space:normal}
+#app .action-sheet>div:last-child button svg{color:var(--pine)}
+#app .action-sheet>div:last-child .kp-danger{margin-top:6px;padding-top:13px;border-top:1px solid var(--line)!important;border-radius:0}
+#app .action-sheet .kp-danger svg{color:inherit!important}
+#app .action-sheet select{font-size:16px;border:1px solid var(--field);width:100%;min-height:46px;background:var(--card);color:var(--ink)}
+#app .action-sheet [data-status]{background:var(--sage);border-radius:10px;justify-content:space-between}
+.action-sheet [data-status]:after{content:'↻';font-size:20px}
+#app .action-sheet button:active,#app .tk-menu summary:active{background:var(--sage)}
+@media(hover:hover){#app .action-sheet button:hover,#app .tk-menu summary:hover{background:var(--sage)}}
+@media(min-width:720px) and (min-height:620px){dialog.action-sheet{inset:0;margin:auto;border-radius:20px}}
+@media(max-height:360px) and (min-width:500px){
+ dialog.action-sheet{width:min(540px,100%)}
+ .action-sheet .sheet-head{padding-block:5px}
+ .tk .action-sheet>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
+ #app .tk .action-sheet>div:last-child .kp-danger{border:0!important;margin:0;padding:10px 9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog.action-sheet[open]{animation:show-actions .16s ease-out}
+ @keyframes show-actions{from{opacity:.4;transform:translateY(10px)}}
+}
+/* Tema merah tetap terbaca, termasuk aksi dalam studio dan formulir. */
+html.night #app #theme-icon circle{fill:none}
+html.night #app #studio .st-presets svg{filter:grayscale(1) brightness(.65) sepia(1) hue-rotate(-50deg) saturate(5)}
+html.night #app .tk-on .summit{height:clamp(76px,17vh,132px);background:#753333 url(merbabu.webp) center/cover;background-blend-mode:multiply;filter:none}
+html.night #app .summit span{display:block;top:10px;color:var(--ink);background:var(--card)}
+html.night #app :is(.trip-open,#gear-submit,#trip-submit,#view-locker [onclick="openGearModal()"],#studio #st-share,#bk-export,#btn-png,#studio:not(.quick) #st-download2),
+html.night .bk-dialog .bk-primary{background:var(--pine)!important;color:var(--action-ink)!important;border-color:var(--pine)!important}
+html.night #app :is(.mode-row button[aria-pressed=true],#st-preview[aria-pressed=true],#st-expand[aria-pressed=true]){background:var(--sage);border:1px solid var(--ink)}
+html.night #app button svg,html.night #app .rail-band svg{filter:none}
+html.night #app #studio.quick #st-download2{background:var(--card);color:var(--ink)!important}
+html.night #app #st-share span{color:var(--action-ink)!important}
+html.dark:not(.night) #app #btn-png{color:var(--action-ink)!important}
+html.night #app .action-sheet .kp-danger{font-weight:700}
+html.night #app #toast button{color:var(--ink)!important}
+@media(prefers-reduced-motion:reduce){html,body,body *{scroll-behavior:auto!important}}

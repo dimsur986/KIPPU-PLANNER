@@ -3,8 +3,8 @@ window.paintSticker = function(canvas,d,info,coords){
   const {clamp,arrange}=KippuStudioModel;
   const {trip,s,lines,sim}=info;
   const w=canvas.width,h=canvas.height,c=canvas.getContext('2d');
-  const ink={white:'#FFFFFF',dark:'#18231F',terracotta:'#DB603B'}[d.color];
-  const accent='#E45F36',mono='"IBM Plex Mono",monospace',head='"Plus Jakarta Sans",sans-serif';
+  const ink={white:'#FFFFFF',dark:'#1E2321',terracotta:'#D65A31'}[d.color];
+  const accent='#D65A31',mono='"IBM Plex Mono",monospace',head='"Plus Jakarta Sans",sans-serif';
   const on=k=>d.on[d.preset].includes(k),font=d.font/100;
   c.clearRect(0,0,w,h);
   c.save();
@@ -119,9 +119,10 @@ window.paintSticker = function(canvas,d,info,coords){
     type(info.name,80,y+42,Math.min(34,29*font),510,'left',ink,head,700);
     type(formatWeight(s.base),80,y+121,Math.min(81,74*font),510);
     type(['BASE WEIGHT',KippuV3.tier(s.base).toUpperCase()].filter(Boolean).join(' • '),80,y+164,19*font,514,'left',ink,head);
-    if(s.base){
-      box(w-386,y,310,60,30,accent);
-      type(baseGoal(trip).badge,w-231,y+40,26*font,278,'center','#fff');
+    const mark=KippuShare.weightMark(s.base);
+    if(mark){
+      box(w-386,y,310,60,30,'#2F483E');
+      type(mark,w-231,y+40,26*font,278,'center','#fff');
     }
     if(on('skinout'))type('SKIN-OUT '+formatWeight(s.skinOut),w-76,y+108,26*font,360,'right');
     c.restore();

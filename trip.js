@@ -31,6 +31,7 @@
       form.reset();
       closeModals();
       switchTab('pack');
+      issueTicket(document.getElementById('pk-summary'));
       showToast('Trip baru dibuat.');
     }
     function duplicateTrip(id) {
@@ -104,6 +105,7 @@
       item.packed = !item.packed;
       item.collected = item.packed;
       paintStatus(item);
+      if (item.packed && document.querySelector("#pack-items-list>.text-xs")) renderChecklist(trip);
       buzz(trip.items.every(i => i.packed) ? [40, 60, 80] : 20);
       persist();
       progress(trip);

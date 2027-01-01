@@ -8,7 +8,9 @@
       e.preventDefault();
       const editId = document.getElementById('gear-edit-id').value;
       const brand = document.getElementById('gear-brand').value.trim().slice(0, 80);
+      const weightSource = document.getElementById('gear-source').value;
       const data = {
+        ...(weightSource && { weightSource }),
         name: document.getElementById('gear-name').value.trim(),
         weight: Number(document.getElementById('gear-weight').value),
         type: document.getElementById('gear-type').value,
@@ -22,6 +24,7 @@
       if (existing) {
         Object.assign(existing, data);
         if (!brand) delete existing.brand;
+        if (!weightSource) delete existing.weightSource;
       } else {
         created = { id: 'g_' + Date.now(), ...data };
         app.state().gear.unshift(created);

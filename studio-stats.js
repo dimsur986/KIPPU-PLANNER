@@ -1,7 +1,7 @@
 // Lima komposisi vektor dalam koordinat lokal. Informasi gear berasal dari tripLines aktif.
 ((root)=>{
   function splitStats(s){
-    const rows=[['BASE',s.base,'#62B59A'],['WORN',s.worn,'#80AEEA'],['CONS',s.consumable,'#F6804E']];
+    const rows=[['BASE',s.base,'#2F483E'],['WORN',s.worn,'#7E8C85'],['CONS',s.consumable,'#E09F3E']];
     const total=rows.reduce((n,r)=>n+r[1],0);
     const data=rows.map(([label,value,color])=>{
       const share=total?value/total:0;
@@ -37,7 +37,7 @@
     const on=k=>KippuStudioModel.enabled(d).includes(k);
     const f=d.font/100;
     const en=state.lang==='en';
-    const accent='#F27546';
+    const accent='#D65A31';
     const isReceipt=d.preset==='receipt',isSplit=d.preset==='split';
     const rows=isReceipt?receiptRows(lines):[];
     const W=isReceipt?854:960;
@@ -127,7 +127,7 @@
         c.save();c.shadowColor='transparent';
         box(44,y+25,872,20,10,'rgba(128,140,136,.42)');
         const w=before?872*value/before:0;
-        if(w>0)box(44,y+25,w,20,10,i?'#64BEA0':accent);
+        if(w>0)box(44,y+25,w,20,10,i?'#5C9B82':accent);
         c.restore();
       }
       stroke([[44,326],[916,326]],ink,2);

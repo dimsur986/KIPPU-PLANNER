@@ -1,15 +1,39 @@
 // Modul 3A: ringkasan, target, 3 terberat, donut, mini-HUD
-const DEFAULT_TARGET = 5000;
+const DEFAULT_TARGET = KippuShare.limit;
 const CAT_VARS = { Essentials: 'essentials', Apparel: 'apparel', Packs: 'packs', Shelter: 'shelter', Sleep: 'sleep', 'Kitchen & Water': 'kitchen', Kitchen: 'kitchen' };
 const catColor = name => `var(--cat-${CAT_VARS[name] || ''}, var(--muted))`;
 
 // Satu sumber untuk input, badge, progress bar, teks status, dan HUD
 function baseGoal(trip) {
   const lines = trip ? tripLines(trip) : [], base = stats(lines).base, grams = trip?.targetBase || DEFAULT_TARGET;
-  const short = `${String(+(grams / gramsPerUnit()).toFixed(2)).replace('.', ',')} ${state.unit === 'imperial' ? 'LB' : 'KG'}`;
-  const personal = !!trip?.targetBase;
-  const badge = !base ? '' : personal ? (base <= grams ? `≤${short} ✓` : `> ${short}`) : `Acuan ${short}`;
+  const personal=!!trip?.targetBase, badge=KippuShare.weightMark(base);
   return { lines, base, grams, personal, ok: base <= grams, used: Math.round(pct(base, grams)), badge };
+}
+
+// Aturan kesiapan yang sama untuk tiket, checklist, dan ekspor.
+function packingState(trip) {
+  const goal=baseGoal(trip), simulated=simulating(trip);
+  let total=0, done=0;
+  for (const line of goal.lines) {
+    total+=line.qty;
+    if (line.packed) done+=line.qty;
+  }
+  const full=total>0 && done===total;
+  return {total,done,full,simulated,over:!goal.ok,
+    ready:full && goal.base>0 && goal.ok && !simulated};
+}
+function showWeightTarget(){
+  document.getElementById('pk-more').open=true;
+  const target=document.getElementById('target-input');
+  target.scrollIntoView({block:'center'});
+  target.focus({preventScroll:true});
+}
+function stampText(trip,ready) {
+  return trip?.doneAt ? (state.lang==='en'?'COMPLETED':'SELESAI') : ready?'PACK READY':'';
+}
+function issueTicket(node) {
+  if(!node || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  node.animate?.([{transform:'translateY(-6px)',opacity:.45},{transform:'none',opacity:1}],{duration:210,easing:'ease-out'});
 }
 
 const rolled = {};
@@ -35,14 +59,18 @@ function renderSummary() {
   $('pk-level').textContent = KippuV3.tier(goal.base).toUpperCase();
   const badge = $('stat-ul-badge');
   badge.textContent = goal.badge;
-  badge.classList.toggle('hidden', !goal.base);
-  badge.classList.toggle('pk-over', !goal.ok);
+  badge.classList.toggle('hidden', !goal.badge);
+  badge.setAttribute('aria-label','Base Weight '+goal.badge);
+  $('pk-personal').textContent=goal.personal?(state.lang==='en'?'Your target ':'Targetmu ')+formatWeight(goal.grams):'';
+  for(const k of ['base','worn','consumable']){
+    $('key-'+k).textContent=s[k].toLocaleString(state.lang==='en'?'en-US':'id-ID')+' g';
+  }
   $('pk-delta').textContent = `−${formatWeight(real.base - s.base)}`;
   $('pk-delta').hidden = real.base === s.base;
   $('target-input').placeholder = +(DEFAULT_TARGET / gramsPerUnit()).toFixed(2);
   $('target-bar').value = Math.min(100, goal.used);
   $('target-bar').classList.toggle('pk-over', !goal.ok);
-  $('target-status').textContent = empty ? (simulating(trip) ? 'Semua barang dikeluarkan dalam simulasi.' : 'Trip masih kosong.') : !goal.base ? 'Belum ada barang Base.' : !goal.personal ? `Acuan umum ${formatWeight(goal.grams)} • ${goal.used}% terpakai` : `${goal.ok ? `Sisa ruang: ${formatWeight(goal.grams - goal.base)}` : `Lewat ${formatWeight(goal.base - goal.grams)}`} • ${goal.used}% terpakai`;
+  $('target-status').textContent = empty ? (simulating(trip) ? 'Semua barang dikeluarkan dalam simulasi.' : 'Trip masih kosong.') : !goal.base ? 'Belum ada barang Base.' : !goal.personal ? `Acuan umum ${formatWeight(goal.grams)} · ${goal.ok?goal.used+'% terpakai':'Lebih '+formatWeight(goal.base-goal.grams)}` : `${goal.ok ? `Sisa ruang: ${formatWeight(goal.grams - goal.base)}` : `Lewat ${formatWeight(goal.base - goal.grams)}`} • ${goal.used}% terpakai`;
   $('target-status').className = `font-mono text-xs ${goal.ok ? 'text-slateMist' : 'text-ember'}`;
   $('pk-cut').hidden = !goal.lines.some(l => l.g.type === 'base');
   KippuPack.hud();

@@ -19,6 +19,14 @@ function wrapText(e0, l0, Z, b) {
   }
   return R;
 }
+function drawBrand(ctx,x,y,width){
+  const logo=document.getElementById('wordmark');
+  if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,x,y,width,width/3.2);
+  else {
+    ctx.save();ctx.font='700 48px "Plus Jakarta Sans", sans-serif';ctx.fillStyle='#1E2321';
+    ctx.textAlign='left';ctx.fillText('KIPPU',x,y+48,width);ctx.restore();
+  }
+}
 function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) return;
   KippuExport.changed();
   const e0 = activeTrip(),
@@ -29,7 +37,7 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
   ((R.width = TICKET_W), (R.height = b));
   const w = R.getContext('2d'),
     j = '#1E2321',
-    P = '#6F7D76',
+    P = '#2F483E',
     T = '#D65A31',
     J = '#2F483E',
     q = (V, X = 'IBM Plex Mono') => {
@@ -55,7 +63,7 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
     };
   ((w.fillStyle = J),
     w.fillRect(0, 0, TICKET_W, b),
-    (w.fillStyle = '#FBF8EE'),
+    (w.fillStyle = '#F3F4F1'),
     w.beginPath(),
     w.roundRect(48, 48, TICKET_W - 96, b - 96, 36),
     w.fill(),
@@ -66,14 +74,14 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
   (w.restore(),
     (w.fillStyle = T),
     w.fillRect(48, 190, TICKET_W - 96, 14),
-    F('KIPPU', 96, 148, 68, j, 'Plus Jakarta Sans'),
-    F('乗車券', TICKET_W - 96, 116, 48, j, 'Noto Sans JP', 'right'),
+    drawBrand(w,96,84,224),
+    F('切符  '+e0.code, TICKET_W - 96, 116, 38, j, void 0, 'right'),
     F(today().replace(/-/g, '.'), TICKET_W - 96, 164, 30, P, void 0, 'right'));
   // Penanda simulasi punya tempat sendiri di kepala tiket (di atas foto dan judul),
   // sehingga tidak pernah ikut terpotong bersama nama trip
   if (simulating(e0)) {
-    ((w.fillStyle = T), w.beginPath(), w.roundRect(TICKET_W / 2 - 140, 94, 280, 68, 14), w.fill());
-    F('SIMULASI', TICKET_W / 2, 141, 38, '#FBF8EE', void 0, 'center');
+    ((w.fillStyle = T), w.beginPath(), w.roundRect(TICKET_W / 2 - 140, 94, 280, 68, 14), w.fill(), w.fillStyle=j, w.fillRect(419,99,242,58));
+    F('SIMULASI', TICKET_W / 2, 141, 38, '#F3F4F1', void 0, 'center');
   }
   let O = 204;
   if (ticketPhoto) {
@@ -98,7 +106,9 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
   const o0 = Z ? 92 : 68;
   (F('登山口', 96, O, o0, j, 'Noto Sans JP'),
     F('山頂', TICKET_W - 96, O, o0, j, 'Noto Sans JP', 'right'),
-    F('▶', TICKET_W / 2, O - 12, 60, T, void 0, 'center'),
+    w.save(), w.strokeStyle=T, w.lineWidth=7, w.lineCap='round', w.lineJoin='round',
+    w.beginPath(), w.moveTo(497,O-30), w.lineTo(579,O-30), w.moveTo(555,O-54),
+    w.lineTo(579,O-30), w.lineTo(555,O-6), w.stroke(), w.restore(),
     F('TRAILHEAD', 96, O + 40, 24, P),
     F('SUMMIT', TICKET_W - 96, O + 40, 24, P, void 0, 'right'),
     (O += Z ? 140 : 104),
@@ -123,6 +133,12 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
     F(formatWeight(l0.base), 96, O, Z ? 100 : 76),
     F(formatWeight(l0.total), TICKET_W - 96, O, 50, j, void 0, 'right'),
     (O += 34));
+  const mark=KippuShare.weightMark(l0.base);
+  if(mark){
+    const cy=O-34-(Z?100:78)-10;
+    w.fillStyle=J;w.beginPath();w.roundRect(455,cy-21,170,42,8);w.fill();
+    F(mark,540,cy+9,26,'#F3F4F1',void 0,'center');
+  }
   let a0 = 96;
   ([
     ['Base', l0.base, J],
@@ -134,12 +150,13 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
       w.fillRect(a0, O, F0, 24),
       (a0 += F0),
       H(106 + d0 * 300, O + 55, 9, s0),
-      F(`${V} ${formatWeight(X)}`, 124 + d0 * 300, O + 64, 22));
+      q(22), w.fillStyle=j, w.textAlign='left',
+      w.fillText(`${V} ${X.toLocaleString(state.lang==='en'?'en-US':'id-ID')} g`,124+d0*300,O+64,263));
   }),
     (O += 110),
     Y(O));
   const Q = b - (Z ? 360 : 260);
-  (F('手荷物  ISI TAS', 96, O + 60, 28, T), (O += 112));
+  (F('手荷物  ISI TAS', 96, O + 60, 28, J), (O += 112));
   const g = tripLines(e0),
     u = Z ? 1 : 2,
     l = Z ? 64 : 46,
@@ -165,19 +182,20 @@ function drawTicket() { if (!KippuStatus.allow() || !KippuExport.current()) retu
     const s0 = 3 + ((I >> V % 16) & 1) * 6 + (V % 3);
     (w.fillRect(X, N, s0, Z ? 90 : 72), (X += s0 + 6));
   }
-  (F(`No. ${String(I).padStart(5, '0')}`, 96, N + (Z ? 130 : 108), 26, P),
-    F('LIGHT BY DESIGN.', 96, N + (Z ? 180 : 146), 26, T),
+  (F(`No. ${e0.code}`, 96, N + (Z ? 130 : 108), 26, P),
+    F('LIGHT BY DESIGN.', 96, N + (Z ? 180 : 146), 26, J),
     w.save(),
     w.translate(TICKET_W - 220, N + (Z ? 85 : 66)),
     w.rotate(-0.2),
     (w.strokeStyle = T),
     (w.lineWidth = 7));
   const S = Z ? 108 : 82;
+  const seal=stampText(e0,packingState(e0).ready);
   (w.beginPath(),
     w.arc(0, 0, S, 0, 7),
     w.stroke(),
-    F(l0.base > 0 && l0.base <= 5e3 ? '軽量' : '登山', 0, 12, Z ? 68 : 52, T, 'Noto Sans JP', 'center'),
-    F(l0.base > 0 && l0.base <= 5e3 ? '≤5 kg' : 'KIPPU', 0, S - 30, 22, T, void 0, 'center'),
+    F(seal ? '切符':'登山', 0, 12, Z ? 68 : 52, '#82351c', 'Noto Sans JP', 'center'),
+    F(seal || 'KIPPU', 0, S - 30, Z?22:17, '#82351c', void 0, 'center'),
     w.restore(),
     H(TICKET_W / 2, b - 48, 26),
     (ticketName = `kippu-tiket-${Z ? 'story' : 'feed'}.png`),
@@ -194,6 +212,7 @@ async function openClassicTicket(session) {
       <p>Gambar yang sudah dibagikan tidak bisa ditarik kembali.</p></div>`;
     document.getElementById('modal-share').classList.remove('hidden');
     await Promise.all([
+        document.getElementById('wordmark').decode().catch(()=>{}),
         document.fonts
           .load('600 40px "Noto Sans JP"', '乗車券登山口山頂軽量基本重手荷物切符')
           .catch(() => {}),

@@ -7,48 +7,55 @@ const TRIP_TEMPLATES = [
 
 function renderTrips() {
   const list = document.getElementById('trips-list');
-  const cards = state.trips.map(t => {
-    const s = getTripStats(t, true), active = t.id === state.activeTripId, lines = tripLines(t, true);
-    const ready = lines.reduce((n, l) => n + (l.packed ? l.qty : 0), 0);
-    const parts = [['Base', 'BASE', s.base, 'bg-moss'], ['Worn', 'WORN', s.worn, 'bg-slateMist'], ['Cons', 'CONS', s.consumable, 'bg-amberSun']];
-    const share = v => Math.round(pct(v, s.skinOut));
+  const en=state.lang==='en', T=(a,b)=>en?b:a;
+  const cards = [...state.trips].sort((a,b)=>Number(b.id===state.activeTripId)-Number(a.id===state.activeTripId)).map(t => {
+    const s=getTripStats(t), active=t===activeTrip();
+    const meta=t.days? t.days+T(' hari',' day'+(t.days>1?'s':'')):t.meta;
+    const duration=meta?esc(meta)+' · ':'';
+    const isSim=simulating(t);
     const item = (action, label, cls = '') => `<button type="button" data-act="${action}" class="${cls}">${label}</button>`;
-    return `
-      <article class="tk bg-white ${active ? 'tk-on' : ''}" data-id="${t.id}" aria-label="${esc(t.name)}">
-        <div class="tk-top">
-          <div class="tk-head">
-            <span class="font-mono tk-code">${esc(t.code)}</span>
-            <span class="tk-pill">${active ? '● AKTIF' : 'RENCANA'}${simulating(t) ? ' · SIMULASI' : ''}</span>
-            <details class="tk-menu">
-              <summary aria-label="Menu ${esc(t.name)}">⋯</summary>
+    const menu=`<details class="tk-menu">
+              <summary aria-haspopup="dialog" aria-label="Menu ${esc(t.name)}">⋯</summary>
               <div class="bg-white">
                 ${item('edit', 'Edit')}${item('done', t.doneAt ? 'Batal selesai' : 'Tandai selesai')}${item('label', 'Cetak Label Tag')}${item('transfer', state.lang==='en'?'Export trip':'Ekspor trip')}${item('copy', 'Duplikat')}${item('delete', 'Hapus', 'kp-danger')}
               </div>
-            </details>
+            </details>`;
+    const name=esc(t.name), sub=`${duration}${formatWeight(s.base)} base`;
+    const sim=isSim?`<span class="sim-mark">${T('SIMULASI','SIMULATION')}</span>`:'';
+    if(!active)return `<article class="tk bg-white tk-next" data-id="${t.id}" aria-label="${name}">
+      <button class="trip-next" data-act="activate">
+        <svg width="28" height="26" viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M1 21L9 8l4 6 6-10 8 17ZM13 14l2 3"/></svg>
+        <span>${name}<small>${sub}${t.doneAt?T(' · ✓ Selesai',' · ✓ Done'):''}</small>${sim}</span>›
+      </button>${menu}</article>`;
+    const {done,total,full,ready,over}=packingState(t), stamp=stampText(t,ready);
+    const progress=total?`${done} ${T('dari','of')} ${total} ${ready?T('siap','ready'):T('di tas','packed')}`:T('Belum ada barang aktif','No active items');
+    const action=full?T('Periksa isi tas','Review pack'):done?T('Lanjutkan packing','Continue packing'):T('Mulai packing','Start packing');
+    return `<article class="tk bg-white tk-on" data-id="${t.id}" aria-label="${name}">
+      <div class="rail-band">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M5 6h14M5 12h14M12 6v6M8 18l-3 4m11-4 3 4M7 21h10M8 15h.5M16 15h-.5"/></svg>
+        <b>${T('Trip aktif','Active trip')}</b>
+        <i class="rail-bars" aria-hidden="true"></i><span>${esc(t.code)}</span>
+      </div>
+      <div class="summit" aria-hidden="true"><span lang="ja">切符</span></div>
+      <div class="trip-body">
+        <div class="rail-destination"><h3>${name}</h3>${menu}</div>
+        <p class="trip-data"><span>${sub}</span>${KippuShare.weightMark(s.base)?`<span class="trip-weight">${KippuShare.weightMark(s.base)}</span>`:''}</p>
+        <div class="tear" aria-hidden="true"></div>
+        <div class="rail-stub">
+          <div class="rail-state"><span>${progress}</span>${sim}
+            ${stamp?`<strong class="seal">${stamp}</strong>`:full&&over&&!isSim?`<small>${T('Di atas target','Over target')}</small>`:''}
           </div>
-          <h3 class="font-display font-bold text-lg">${esc(t.name)}</h3>
-          <p class="text-xs text-slateMist">${esc(t.days ? `${t.days} hari` : t.meta)} • ${s.count} item${s.base ? ` • ${KippuV3.tier(s.base)}` : ''}${t.doneAt ? ' • ✓ Selesai' : ''}</p>
+          <div class="rail-line" aria-hidden="true"><i style="width:${pct(done,total)}%"></i></div>
+          ${item('open',action,'trip-open')}
         </div>
-        <div class="tk-cut" aria-hidden="true"><i></i><i></i></div>
-        <div class="tk-bottom">
-          <dl class="tk-weights">
-            ${parts.map(([, k, v]) => `<div><dt>${k}</dt><dd class="font-mono">${formatWeight(v)}</dd></div>`).join('')}
-            <div class="tk-skin"><dt>SKIN-OUT</dt><dd class="font-mono">${formatWeight(s.skinOut)}</dd></div>
-          </dl>
-          <div class="tk-bar">${parts.map(([, , v, color]) => `<i class="${color}" style="width:${pct(v, s.skinOut)}%"></i>`).join('')}</div>
-          <p class="font-mono tk-legend">${parts.map(([name, , v, color]) => `<span><i class="${color}"></i>${name} ${share(v)}%</span>`).join('')}</p>
-          <div class="tk-foot">
-            <span class="font-mono text-xs">${ready}/${s.count} siap</span>
-            <span>${active ? item('open', 'Buka Pack ›', 'tk-primary') : item('activate', 'Aktifkan', 'tk-primary-line') + item('edit', 'Edit')}</span>
-          </div>
-        </div>
-      </article>`;
+      </div>
+    </article>`;
   }).join('');
-  list.innerHTML = (cards || '<p class="text-xs text-slateMist text-center p-6">Belum ada trip. Ketuk "+ Trip Baru" atau pakai template.</p>') + `
-    <section class="tk-templates">
-      <p>+ Buat dari template</p>
+  list.innerHTML = (cards || `<p>${T('Belum ada perjalanan. Ketuk + untuk membuat trip.','No trips yet. Tap + to start.')}</p>`) + `
+    <details class="tk-templates" ${cards?'':'open'}>
+      <summary>${T('Buat dari template','Start from template')}</summary>
       <div>${TRIP_TEMPLATES.map((x, i) => `<button type="button" data-template="${i}">${x.label}</button>`).join('')}</div>
-    </section>`;
+    </details>`;
 }
 
 function createFromTemplate(index) {
@@ -61,8 +68,10 @@ function createFromTemplate(index) {
   state.trips.unshift(trip);
   state.activeTripId = trip.id;
   navigator.vibrate?.(10);
-  persist();
+  const saved=persist();
   render();
+  const node=document.querySelector('#trips-list .tk-on');
+  Promise.resolve(saved).then(ok=>{if(ok&&node?.isConnected)issueTicket(node)});
   showToast(`Trip dibuat dengan ${trip.items.length} gear dari Locker.`, () => {
     state.trips = state.trips.filter(t => t !== trip);
     state.activeTripId = previous;
@@ -71,7 +80,7 @@ function createFromTemplate(index) {
 
 document.getElementById('trips-list').addEventListener('click', e => {
   const button = e.target.closest('button');
-  if (!button) return;
+  if (!button || button.classList.contains('sheet-close')) return;
   if (button.dataset.template) return createFromTemplate(+button.dataset.template);
   const id = button.closest('.tk').dataset.id, trip = state.trips.find(t => t.id === id);
   button.closest('details')?.removeAttribute('open');
@@ -82,7 +91,7 @@ document.getElementById('trips-list').addEventListener('click', e => {
     delete: () => deleteTrip(id),
     label: () => KippuV3.label(trip.name, tripLines(trip, true)),
     open: () => switchTab('pack'),
-    activate: () => { if (!KippuStatus.allow()) return; navigator.vibrate?.(10); setActiveTrip(id); },
+    activate: () => { if (!KippuStatus.allow()) return; navigator.vibrate?.(10); setActiveTrip(id); switchTab('pack'); },
     done: () => {
       if (!KippuStatus.allow()) return;
       if (trip.doneAt) delete trip.doneAt; else trip.doneAt = today();
@@ -92,5 +101,3 @@ document.getElementById('trips-list').addEventListener('click', e => {
   })[button.dataset.act]?.();
 });
 
-// Menu ⋯ tertutup saat mengetuk di luar
-document.addEventListener('click', e => document.querySelectorAll('.tk-menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));

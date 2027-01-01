@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
-  <meta name="app-version" content="2.3.0-rc.8.2" />
+  <meta name="app-version" content="2.3.0-rc.12" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
 
   <!-- Favicon #03 Notched K-Mark (Tab Browser & Shortcut) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%231E2321'/%3E%3Cg fill='%23F3F4F1'%3E%3Cpath d='M30,26 H46 V94 H30 V68 A8,8 0 0,0 30,52 Z'/%3E%3Cpolygon points='48,58 76,26 95,26 63,60'/%3E%3Cpolygon points='48,62 63,60 95,94 76,94'/%3E%3C/g%3E%3Ccircle cx='96' cy='24' r='6' fill='%23D65A31'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#1E2321" />
+  <link rel="icon" type="image/svg+xml" href="KIPPU-03.svg" />
+  <meta name="theme-color" content="#F3F4F1" />
   <link rel="stylesheet" href="app.css" />
   <style>
     button, select, input:not([type="hidden"]) { min-height: 44px; }
@@ -36,6 +36,10 @@
   <link rel="stylesheet" href="studio.css" />
   <link rel="stylesheet" href="backup.css" />
   <link rel="stylesheet" href="transfer.css" />
+  <link rel="stylesheet" href="delight.css" />
+  <link rel="stylesheet" href="rail.css" />
+  <link rel="stylesheet" href="access.css" />
+  <link rel="stylesheet" href="brand.css" />
 </head>
 <body class="bg-paper text-basalt dark:bg-darkBg dark:text-paper font-sans antialiased transition-colors duration-200">
 
@@ -44,119 +48,99 @@
 
     <!-- Top Header -->
     <header class="sticky top-0 z-20 bg-paper/90 dark:bg-darkBg/90 backdrop-blur-md border-b border-[#D5DDD8] dark:border-white/10 px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <!-- Secondary Icon #03 Notched K-Mark -->
-        <svg viewBox="0 0 120 120" class="w-8 h-8 shrink-0" aria-label="KIPPU">
-          <rect x="0" y="0" width="120" height="120" rx="26" class="fill-basalt dark:fill-paper"/>
-          <g class="fill-paper dark:fill-basalt">
-            <path d="M30,26 H46 V94 H30 V68 A8,8 0 0,0 30,52 Z"/>
-            <polygon points="48,58 76,26 95,26 63,60"/>
-            <polygon points="48,62 63,60 95,94 76,94"/>
-          </g>
-          <circle cx="96" cy="24" r="6" fill="#D65A31"/>
-        </svg>
-        <div>
-          <h1 class="font-display font-bold text-base leading-tight tracking-tight">KIPPU Planner</h1>
-          <p id="header-subtitle" class="font-mono text-[10px] text-slateMist uppercase tracking-wider">Base Weight Utility</p>
-        </div>
-      </div>
-
+      <h1 class="planner-title"><img id="wordmark" width="96" height="30" src="KIPPU-06.svg" alt="KIPPU"> <span>Planner</span></h1>
       <button id="theme-toggle" class="w-9 h-9 rounded-full border border-[#D5DDD8] dark:border-white/15 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5" title="Ganti Tema">
-        <span id="theme-icon" class="text-sm">☾</span>
+        <span id="theme-icon" aria-hidden="true" class="text-sm">☾</span>
       </button>
+      <button id="new-trip" aria-label="Trip baru" onclick="openTripModal()"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
     </header>
 
     <!-- Status penyimpanan (diisi status.js) -->
     <section id="storage-panel" role="alert"><strong>Membuka data…</strong></section>
 
     <!-- Main Content Area -->
-    <main class="flex-1 px-4 pt-4 safe-pb space-y-4" hidden>
+    <main id="content" tabindex="-1" class="flex-1 px-4 pt-4 safe-pb space-y-4" hidden>
 
       <!-- VIEW: TRIPS -->
       <section id="view-trips" class="space-y-4">
-        <div class="flex items-end justify-between">
-          <div>
-            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Rencana Perjalanan</p>
-            <h2 class="font-display font-bold text-xl">Trips</h2>
-          </div>
-          <button onclick="openTripModal()" class="bg-ember text-white font-medium text-xs px-3.5 py-2 rounded-lg active:scale-95 transition">
-            + Trip Baru
-          </button>
-        </div>
+        <h2>Perjalanan</h2>
         <div id="trips-list" class="space-y-3"></div>
       </section>
 
       <!-- VIEW: PACK (CALCULATOR) -->
-      <section id="view-pack" class="hidden space-y-4">
+      <section aria-label="Pack" id="view-pack" class="hidden space-y-4">
         <div class="pk-head">
-          <div class="pk-trip">
-            <select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih trip" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
-            <span id="pk-code"></span>
-          </div>
-          <button onclick="shareActiveTrip()" class="text-xs border rounded-lg px-3 shrink-0">Bagikan</button>
-        </div>
-        <div class="pk-seg" role="group" aria-label="Mode Pack">
-          <button type="button" data-mode-pack="plan" aria-pressed="true">Rencana</button>
-          <button type="button" data-mode-pack="check" aria-pressed="false">Checklist</button>
-        </div>
-
-        <div id="pk-summary" class="bg-white border rounded-xl p-4 space-y-3">
-          <div class="pk-row">
-            <div>
-              <p class="font-mono text-[10px] text-slateMist">BASE WEIGHT</p>
-              <span id="stat-base-weight" class="font-mono font-semibold">0 g</span> <span id="pk-delta" hidden></span>
-              <p id="pk-level"></p>
+          <button aria-label="Kembali ke Perjalanan" onclick="switchTab('trips')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+          <div class="pk-trip"><select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih trip" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
             </div>
-            <div class="text-right">
-              <span id="stat-ul-badge" class="hidden font-mono text-[11px] px-2 py-1 rounded"></span>
-              <p class="font-mono text-[10px] text-slateMist mt-2">TOTAL PACK <span id="stat-total-weight">0 g</span></p>
-            </div>
+          <button aria-label="Bagikan" onclick="shareActiveTrip()"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button>
+        </div>
+        <div id="pk-summary">
+          <div class="manifest-head"><p class="base-title">BASE WEIGHT</p><span id="pk-code"></span></div>
+          <div class="weight-row"><span id="stat-base-weight">0 g</span><span id="pk-delta" hidden></span>
+            <span id="stat-ul-badge" class="hidden"></span>
           </div>
-          <dl class="pk-cols font-mono">
-            <div><dt>WORN</dt><dd id="legend-worn">0 g</dd></div>
-            <div><dt>CONS</dt><dd id="legend-consumable">0 g</dd></div>
-            <div><dt>SKIN-OUT</dt><dd id="stat-skin">0 g</dd></div>
-          </dl>
-          <div class="w-full h-2 rounded-full overflow-hidden flex">
+          <div class="w-full h-2 rounded-full overflow-hidden flex" aria-hidden="true">
             <div id="bar-base" class="h-full bg-moss"></div><div id="bar-worn" class="h-full bg-slateMist"></div><div id="bar-consumable" class="h-full bg-amberSun"></div>
           </div>
-          <span id="legend-base" hidden></span>
-          <div class="pk-row items-center">
+          <dl class="weight-key" aria-label="Komposisi beban dalam gram">
+            <div><dt>Base</dt><dd id="key-base"></dd></div>
+            <div><dt>Worn</dt><dd id="key-worn"></dd></div>
+            <div><dt>Cons</dt><dd id="key-consumable"></dd></div>
+          </dl>
+          
+          <details id="pk-more">
+            <summary><span>Total pack &nbsp;<strong id="stat-total-weight">0 g</strong></span><span>Rincian</span></summary>
+            <div class="space-y-3 text-xs">
+              <div class="pk-row items-center"><p id="pk-level"></p><span id="pk-personal"></span></div>
+              <dl class="pk-cols font-mono">
+            <div><dt>BASE</dt><dd id="legend-base">0 g</dd></div>
+            <div><dt>WORN</dt><dd id="legend-worn">0 g</dd></div>
+            <div><dt>CONSUMABLE</dt><dd id="legend-consumable">0 g</dd></div>
+            <div><dt>SKIN-OUT</dt><dd id="stat-skin">0 g</dd></div>
+          </dl>
+          
+              <div class="pk-row items-center">
             <label for="target-input" class="font-mono text-[10px] text-slateMist">TARGET BASE (<span id="target-unit">kg</span>)</label>
-            <input id="target-input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 rounded-lg border bg-transparent text-right font-mono">
+            <input id="target-input" aria-describedby="target-error" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 rounded-lg border bg-transparent text-right font-mono">
           </div>
           <p id="target-error" role="alert" class="text-ember text-xs"></p>
           <progress id="target-bar" max="100" value="0" aria-label="Base dibanding target"></progress>
           <p id="target-status"></p>
-          <p id="preview-note" class="font-mono text-xs hidden"></p>
-          <button type="button" id="pk-studio" onclick="shareActiveTrip('sticker')"><span aria-hidden="true">＋</span> Sticker Studio · 8 <span aria-hidden="true">›</span></button>
+          
+              <div class="pk-seg" role="group" aria-label="Mode Pack">
+          <button type="button" data-mode-pack="plan" aria-pressed="true">Rencana</button>
+          <button type="button" data-mode-pack="check" aria-pressed="false">Checklist</button>
         </div>
 
-        <div class="bg-white border rounded-xl p-4 space-y-3 text-xs">
-          <div>
-            <p id="pack-progress-text" class="font-mono mb-1"></p>
-            <div class="h-3 rounded-full overflow-hidden bg-paper border"><div id="pack-progress" class="h-full" style="width:0%"></div></div>
-          </div>
-          <div class="pk-plan">
+        
+              <div class="pk-plan">
             <div class="pk-row items-center"><p class="font-mono text-[10px] text-slateMist">3 TERBERAT (BASE)</p><button type="button" id="pk-cut">Pangkas beban ›</button></div>
             <ol id="top-heavy"></ol>
           </div>
-        </div>
-
-        <div class="pk-plan bg-white border rounded-xl p-4">
+        <div class="pk-plan">
           <h3 class="font-display font-bold text-sm mb-2">Base per kategori</h3>
           <div id="donut"></div>
         </div>
 
-        <!-- Checklist Header -->
-        <div class="flex items-center justify-between pt-1">
-          <h3 class="font-mono text-xs uppercase tracking-wider text-slateMist">Checklist Isi Tas</h3>
-          <button onclick="switchTab('locker')" class="font-mono text-xs text-ember font-medium">+ Tambah dari Locker</button>
+        
+            </div>
+          </details>
+          <p id="preview-note" class="text-xs hidden"></p>
         </div>
-
-        <div id="pk-ready" hidden><strong>PACK READY</strong><button type="button" onclick="shareActiveTrip()">Bagikan Manifest</button></div>
+        <div class="pk-row items-center pack-heading"><h3>Isi tas</h3>
+          <div id="pk-ready" hidden><button type="button" onclick="shareActiveTrip()" aria-label="Bagikan manifest" title="Bagikan manifest"><strong>PACK READY</strong><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M8 6l4-4 4 4M12 2v13M7 10H4v11h16V10h-3"/></svg></button></div>
+          <span id="pack-progress-text" aria-live="polite"></span></div>
+        <div class="progress-rail"><div id="pack-progress"></div></div>
+        <button id="clear-filter" type="button" hidden onclick="catFilter=null;render()"></button>
+        <button type="button" id="pk-reason" hidden onclick="showWeightTarget()"></button>
 
         <div id="pack-items-list" style="scroll-margin-top:5rem" class="space-y-2"></div>
+      
+        <div id="pack-actions">
+          <button type="button" id="pk-studio" onclick="shareActiveTrip('quick')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9l-8 8H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM13 21v-6a2 2 0 0 1 2-2h6"/></svg> Buat stiker</button>
+          <button aria-label="Tambah dari Locker" onclick="switchTab('locker')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
       </section>
 
       <!-- VIEW: LOCKER (INVENTORY) -->
@@ -178,8 +162,6 @@
 
         <p id="locker-active-trip" class="lk-pill" hidden></p>
 
-        <p class="text-xs text-slateMist">Masukkan barang dari merek apa pun. Ketuk tombol <span class="font-mono text-basalt dark:text-paper">+ Trip</span> untuk memasukkannya ke kalkulator aktif.</p>
-
         <input id="locker-search" type="search" placeholder="Cari gear, merek, atau kategori" aria-label="Cari gear" oninput="renderLocker()" class="w-full px-3 rounded-lg border bg-transparent text-sm" />
 
         <!-- Kompatibilitas internal (Cetak Label Tag di v3.js); filter sebenarnya lewat chip di bawah -->
@@ -197,7 +179,7 @@
       <section id="view-profile" class="hidden space-y-4">
         <div>
           <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Preferensi</p>
-          <h2 class="font-display font-bold text-xl">Profile</h2>
+          <h2 class="font-display font-bold text-xl">Profil</h2>
         </div>
 
         <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl divide-y divide-[#D5DDD8] dark:divide-white/10">
@@ -236,45 +218,36 @@
         </div>
 
 
+        <details id="profile-extra"><summary>Bahasa, rekomendasi &amp; Wrapped</summary></details>
         <div id="cloud-card" class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-2 text-sm"><p class="font-medium">Akun</p><p class="text-xs">Mode tamu. Data hanya di perangkat ini.</p></div><small id="build-version" class="font-mono text-slateMist"></small>
 
         <!-- Brand Signature Footer (#06 Single Notch Wordmark) -->
         <div class="pt-6 flex flex-col items-center gap-2 text-center">
-          <svg viewBox="0 0 320 100" class="w-28 h-auto" role="img" aria-label="KIPPU Primary Logo">
-            <path d="M0,0 H320 V40 A10,10 0 0,0 320,60 V100 H0 V60 A10,10 0 0,0 0,40 Z"
-                  class="fill-basalt dark:fill-paper"/>
-            <text x="160" y="61"
-                  class="fill-paper dark:fill-basalt font-display"
-                  font-size="40"
-                  font-weight="700"
-                  letter-spacing="10"
-                  text-anchor="middle">KIPPU</text>
-            <circle cx="298" cy="20" r="3.5" fill="#D65A31"/>
-          </svg>
+          <img width="112" height="35" src="KIPPU-06.svg" alt="KIPPU" />
           <p class="font-mono text-[10px] text-slateMist tracking-widest uppercase">Light by Design.</p>
-          <p class="text-[11px] text-slateMist">Offline-first MVP • Data tersimpan di perangkat ini</p>
+          <p class="text-[11px] text-slateMist">Bisa digunakan luring · Data tersimpan di perangkat ini</p>
         </div>
       </section>
     </main>
 
     <!-- Bottom Tab Navigation (4 Tabs, Thumb-Zone) -->
-    <nav class="fixed bottom-0 left-0 right-0 z-30">
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30">
       <div class="max-w-md mx-auto bg-paper/95 dark:bg-darkBg/95 backdrop-blur-md border-t border-[#D5DDD8] dark:border-white/10 grid grid-cols-4 h-16 px-2">
-        <button data-tab="trips" onclick="switchTab('trips')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-ember">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-          <span class="font-mono text-[10px]">Trips</span>
+        <button data-tab="trips" aria-current="page" onclick="switchTab('trips')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-ember">
+          <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M2 19l6-10 3 4 4-8 7 14H2zm9-6 2 3"/></svg>
+          <span class="font-mono text-[10px]">Perjalanan</span>
         </button>
         <button data-tab="pack" onclick="switchTab('pack')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+          <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 20V10a8 8 0 0116 0v10a1 1 0 01-1 1H5a1 1 0 01-1-1zM8 21v-8h8v8M10 7h4"/></svg>
           <span class="font-mono text-[10px]">Pack</span>
         </button>
         <button data-tab="locker" onclick="switchTab('locker')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 4h18v4H3zM4 8v13h16V8m-11 4h6"/></svg>
           <span class="font-mono text-[10px]">Locker</span>
         </button>
         <button data-tab="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span class="font-mono text-[10px]">Profile</span>
+          <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 6 0 0116 0"/></svg>
+          <span class="font-mono text-[10px]">Profil</span>
         </button>
       </div>
     </nav>
@@ -282,10 +255,10 @@
     <div id="pk-hud" hidden></div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-basalt dark:bg-paper text-paper dark:text-basalt font-mono text-xs px-4 py-2 rounded-lg shadow-lg"></div>
+    <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-basalt dark:bg-paper text-paper dark:text-basalt font-mono text-xs px-4 py-2 rounded-lg shadow-lg"></div>
 
     <!-- Modal: Ticket Share Card -->
-    <div id="modal-share" class="fixed inset-0 z-40 hidden bg-black/60 flex items-end sm:items-center justify-center">
+    <div id="modal-share" role="dialog" aria-modal="true" tabindex="-1" aria-label="Bagikan perjalanan" class="fixed inset-0 z-40 hidden bg-black/60 flex items-end sm:items-center justify-center">
       <div class="w-full max-w-md max-h-[94vh] flex flex-col bg-paper dark:bg-darkBg rounded-t-2xl sm:rounded-2xl overflow-hidden">
         <div class="overflow-y-auto"><div id="ticket-capture" class="p-4 bg-paper dark:bg-darkBg"></div></div>
         <div class="grid grid-cols-3 gap-2 p-3 border-t border-[#D5DDD8] dark:border-white/10 font-medium text-xs">
@@ -297,26 +270,26 @@
     </div>
 
     <!-- Bottom Sheet: Add / Edit Gear -->
-    <div id="modal-gear" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end justify-center">
+    <div id="modal-gear" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="gear-modal-title" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end justify-center">
       <div id="gear-sheet" class="gs-sheet w-full max-w-md bg-white dark:bg-darkCard rounded-t-3xl p-5 pt-2 space-y-4 max-h-[92vh] overflow-y-auto">
         <div id="gear-sheet-handle" class="gs-handle" aria-hidden="true"><span></span></div>
         <div class="flex items-center justify-between">
           <h3 id="gear-modal-title" class="font-display font-bold text-lg">Tambah Gear ke Locker</h3>
-          <button onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
+          <button aria-label="Tutup" onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
         </div>
         <form onsubmit="saveGear(event)" class="space-y-3">
           <input type="hidden" id="gear-edit-id" />
           <div>
-            <label class="font-mono text-[10px] uppercase text-slateMist">Nama Barang</label>
+            <label for="gear-name" class="font-mono text-[10px] uppercase text-slateMist">Nama Barang</label>
             <input id="gear-name" required placeholder="Mis. Rain Jacket" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="font-mono text-[10px] uppercase text-slateMist">Berat (gram)</label>
+              <label for="gear-weight" class="font-mono text-[10px] uppercase text-slateMist">Berat (gram)</label>
               <input inputmode="decimal" id="gear-weight" type="number" min="1" required placeholder="240" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-sm" />
             </div>
             <div>
-              <label class="font-mono text-[10px] uppercase text-slateMist">Tipe Beban</label>
+              <label for="gear-type" class="font-mono text-[10px] uppercase text-slateMist">Tipe Beban</label>
               <select id="gear-type" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
                 <option value="base">Base Weight</option>
                 <option value="worn">Worn Weight</option>
@@ -324,22 +297,33 @@
               </select>
             </div>
           </div>
+          <details id="gear-details"><summary>Detail barang · <span id="gear-category-name"></span></summary>
           <div>
-            <label class="font-mono text-[10px] uppercase text-slateMist">Kategori</label>
+            <label for="gear-cat" class="font-mono text-[10px] uppercase text-slateMist">Kategori</label>
             <select id="gear-cat" required class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
-              <option value="" selected>Pilih kategori</option>
+              
               <option>Packs</option>
               <option>Shelters</option>
               <option>Sleep</option>
               <option>Apparel</option>
               <option>Kitchen & Water</option>
-              <option>Essentials</option>
+              <option selected>Essentials</option>
             </select>
           </div>
           <div>
-            <label class="font-mono text-[10px] uppercase text-slateMist">Merek / Catatan <span class="normal-case text-[9px]">(opsional)</span></label>
+            <label for="gear-brand" class="font-mono text-[10px] uppercase text-slateMist">Merek / Catatan <span class="normal-case text-[9px]">(opsional)</span></label>
             <input id="gear-brand" maxlength="80" placeholder="Mis. Decathlon Forclaz" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
+          <div>
+            <label for="gear-source" class="font-mono text-[10px] text-slateMist">Sumber bobot <span>(opsional)</span></label>
+            <select id="gear-source" class="w-full mt-1 px-3 py-2 rounded-lg border">
+              <option value="">Belum dicatat</option>
+              <option value="measured">Timbang sendiri</option>
+              <option value="maker">Spesifikasi produsen</option>
+              <option value="estimate">Perkiraan</option>
+            </select>
+          </div>
+          </details>
           <label id="gear-add-trip-row" class="gs-check" hidden>
             <input type="checkbox" id="gear-add-trip" checked />
             <span id="gear-add-trip-label">Sekaligus tambahkan ke trip aktif</span>
@@ -351,19 +335,19 @@
     </div>
 
     <!-- Modal: Add Trip -->
-    <div id="modal-trip" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div id="modal-trip" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="trip-modal-title" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
       <div class="w-full max-w-md bg-white dark:bg-darkCard rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h3 id="trip-modal-title" class="font-display font-bold text-lg">Buat Trip Baru</h3>
-          <button onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
+          <button aria-label="Tutup" onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
         </div>
         <form onsubmit="saveTrip(event)" class="space-y-3">
           <div>
-            <label class="font-mono text-[10px] uppercase text-slateMist">Nama Perjalanan</label>
+            <label for="trip-name" class="font-mono text-[10px] uppercase text-slateMist">Nama Perjalanan</label>
             <input id="trip-name" required placeholder="Mis. Gunung Arjuno 2D1N" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <div>
-            <label class="font-mono text-[10px] uppercase text-slateMist">Durasi / Catatan</label>
+            <label for="trip-meta" class="font-mono text-[10px] uppercase text-slateMist">Durasi / Catatan</label>
             <input id="trip-meta" placeholder="Mis. Tropical • Musim Hujan" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <input type="hidden" id="trip-edit-id" />
@@ -416,6 +400,7 @@
   <script src="studio-render.js"></script>
   <script src="studio.js"></script>
   <script src="story.js"></script>
+  <script src="access.js"></script>
   <script>
     if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(console.warn);
     if (location.protocol === 'file:') showToast('Untuk mode offline, buka lewat localhost atau HTTPS.');

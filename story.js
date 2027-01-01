@@ -1,6 +1,6 @@
 // Mode ekspor Ticket 9:16 dan Sticker PNG; tiket lama tetap ada di tab "Klasik".
 (() => {
-  const PAPER = '#F3F4F1', DARK = '#1E2321', MOSS = '#2F483E', MUTED = '#7E8C85', EMBER = '#D65A31';
+  const PAPER = '#F3F4F1', DARK = '#1E2321', MOSS = '#2F483E', SLATE = '#7E8C85', AMBER = '#E09F3E';
   let mode, canvas, box, studio;
   const val = id => box.querySelector('#' + id).value;
   const HEAD = '"Plus Jakarta Sans"', BODY = 'Inter', MONO = '"IBM Plex Mono"';
@@ -31,24 +31,37 @@
   }
 
   function ticket(c, d) {
-    const night = val('st-theme') === 'night', outer = night ? '#111513' : DARK, card = night ? DARK : PAPER;
+    const night = val('st-theme') === 'night', MUTED=night?'#CEDBD3':MOSS;
+    const outer=night?'#121514':MOSS, card=night?'#1A1E1C':PAPER, accent=night?'#ffb595':'#85351b';
     const ink = night ? PAPER : DARK, X = 100, Y = 250, L = 160, R = 920, o = { font: MONO };
     rect(c, 0, 0, 1080, 1920, outer);
     notched(c, X, Y, 880, 1370, 64); c.fillStyle = card; c.fill();
-    if (night) { c.strokeStyle = MOSS; c.lineWidth = 3; c.stroke(); }
-    text(c, 'KIPPU', L, Y + 92, 58, ink, { font: HEAD, weight: 700 });
-    text(c, 'PLANNER TICKET', L, Y + 128, 22, MUTED);
+    if (night) { c.strokeStyle = SLATE; c.lineWidth = 3; c.stroke(); }
+    drawBrand(c,L,Y+27,192);
+    text(c, 'TRAIL TICKET  /  '+d.trip.code, L, Y + 128, 22, MUTED, o);
     text(c, 'NO. ' + d.serial, R - 20, Y + 110, 26, MUTED, { ...o, align: 'right' });
-    if (d.sim) text(c, 'SIMULASI', 540, Y + 92, 30, EMBER, { align: 'center' });
+    if (d.sim) text(c, 'SIMULASI', 540, Y + 92, 30, accent, { align: 'center' });
     c.font = `700 64px ${HEAD}`;
     wrapText(c, d.name, R - L, 2).forEach((line, i) => text(c, line, L, Y + 222 + i * 72, 64, ink, { font: HEAD, weight: 700, max: R - L }));
     text(c, `${today().split('-').reverse().join('.')}  |  ${d.meta}`, L, Y + 365, 28, MUTED, { max: R - L });
     text(c, 'BASE WEIGHT', L, Y + 445, 28, MUTED);
     text(c, formatWeight(d.s.base), L, Y + 605, 170, ink, { font: MONO, max: R - L });
     if (d.s.base > 0) {
-      const label = KippuV3.tier(d.s.base).toUpperCase();
-      rect(c, L, Y + 645, 480, 62, EMBER);
-      text(c, label, L + 240, Y + 686, 28, PAPER, { align: 'center', max: 450 });
+      const mark=KippuShare.weightMark(d.s.base);
+      const label=KippuV3.tier(d.s.base).toUpperCase();
+      if(mark){
+        rect(c,L,Y+645,162,62,night?PAPER:MOSS);
+        text(c,mark,L+81,Y+687,30,night?DARK:PAPER,{font:MONO,align:'center',max:146});
+      }
+      text(c,label,L+(mark?181:0),Y+686,26,ink,{max:mark?300:462});
+    }
+    const seal=stampText(d.trip,packingState(d.trip).ready);
+    if(seal){
+      c.save();c.translate(R-126,Y+676);c.rotate(-.055);
+      c.strokeStyle=accent;c.lineWidth=3;
+      c.strokeRect(-124,-31,248,62);c.strokeRect(-118,-25,236,50);
+      text(c,seal,0,10,30,c.strokeStyle,{...o,align:'center',max:220});
+      c.restore();
     }
     c.strokeStyle = MUTED; c.lineWidth = 3; c.setLineDash([14, 12]);
     c.beginPath(); c.moveTo(X + 40, Y + 760); c.lineTo(X + 840, Y + 760); c.stroke(); c.setLineDash([]);
@@ -60,12 +73,13 @@
     });
     // Batang menumpuk: Base, Worn, Consumable terhadap Skin-Out
     let at = L;
-    [[d.s.base, MOSS], [d.s.worn, MUTED], [d.s.consumable, EMBER]].forEach(([v, color]) => {
+    [[d.s.base, MOSS], [d.s.worn, SLATE], [d.s.consumable, AMBER]].forEach(([v, color]) => {
       const w = d.s.skinOut ? (R - L) * v / d.s.skinOut : 0;
       rect(c, at, Y + 910, w, 16, color); at += w;
     });
-    [['BASE', MOSS], ['WORN', MUTED], ['CONSUMABLE', EMBER]].forEach(([k, color], i) => {
-      dot(c, L + 8 + i * 180, Y + 954, 7, color); text(c, k, L + 24 + i * 180, Y + 961, 18, MUTED);
+    [['BASE',MOSS,d.s.base],['WORN',SLATE,d.s.worn],['CONS',AMBER,d.s.consumable]].forEach(([k,color,grams],i)=>{
+      dot(c,L+8+i*254,Y+954,7,color);
+      text(c,k+' '+grams.toLocaleString('id-ID')+' g',L+24+i*254,Y+961,21,MUTED,{font:MONO,max:223});
     });
     text(c, 'TOP 3 TERBERAT', L, Y + 1020, 24, MUTED);
     d.top.forEach(({ g, qty }, i) => {
@@ -74,10 +88,11 @@
       text(c, formatWeight(g.weight * qty), R, y, 30, ink, { font: MONO, align: 'right' });
       rect(c, L, y + 14, R - L, 1, MUTED);
     });
-    text(c, 'Light by Design.', L, Y + 1275, 34, ink, { font: HEAD, weight: 700 });
-    text(c, 'Pack Light. Stay Curious.', L, Y + 1320, 26, MUTED);
+    text(c, 'Pack Light. Stay Curious.', L, Y + 1290, 34, ink, { font: HEAD, weight: 700, max:535 });
+    const url=window.KIPPU_PUBLIC_URL || (/^https?:$/.test(location.protocol) && !window.Capacitor?.isNativePlatform?.() ? location.origin+location.pathname : '');
+    if(!url)return;
     const qr = qrcode(0, 'M');
-    qr.addData(window.KIPPU_PUBLIC_URL || location.origin + location.pathname); qr.make();
+    qr.addData(url); qr.make();
     const n = qr.getModuleCount(), px = Math.max(1, Math.floor(140 / n)), side = n * px, qx = R - side - 12, qy = Y + 1345 - side - 12;
     rect(c, qx - 4 * px, qy - 4 * px, side + 8 * px, side + 8 * px, '#FFFFFF');
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) rect(c, qx + k * px, qy + r * px, px, px, '#000000');
@@ -120,14 +135,14 @@
     box.style.order='-1';
     canvas=box.querySelector('#st-card canvas');
     box.querySelector('#st-theme').onchange=()=>setMode('ticket');
-    const [instance]=await Promise.all([KippuStudio(box.querySelector('#studio'),session,{...data(),lines:tripLines(session.trip)}),
+    const [instance]=await Promise.all([KippuStudio(box.querySelector('#studio'),session,{...data(),lines:tripLines(session.trip)},initial==='quick'),
       ...['400 20px Inter','600 20px Inter',`700 20px ${HEAD}`,`600 20px ${MONO}`].map(f=>document.fonts.load(f).catch(()=>{}))]);
     if(!KippuExport.current(session)){instance?.dispose();return}
     studio=instance;
     const picker=box.querySelector('#st-mode');
     picker.onchange=()=>{const next=picker.value;picker.value='sticker';setMode(next)};
     box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-    setMode(initial==='sticker'?'sticker':'klasik');
+    setMode(initial==='quick'||initial==='sticker'?'sticker':'klasik');
   }
   async function output(){
     if(mode==='klasik')return {name:ticketName,blob:await ticketBlob};

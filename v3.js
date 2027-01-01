@@ -4,22 +4,22 @@ const MOUNTAIN_PRESETS=`Prau,Jawa Tengah,2590,5,12,0,0|Merbabu,Jawa Tengah,3145,
 // ===== SWAP_CATALOG (angka ilustratif, edit di sini; g:null = belum diisi) =====
 const SWAP_CATALOG=[
 {cat:'Packs',match:/pack|carrier|ransel|keril/i,g:700,label:'Benchmark UL 30–40L'},
-{cat:'Packs',match:/pack|carrier|ransel|keril/i,g:null,label:'KIPPU Neeko 25L'},
+{cat:'Packs',match:/pack|carrier|ransel|keril|tas gunung/i,g:null,label:'KIPPU Neeko 25'},
 {cat:'Shelters',match:/tenda|tent|shelter|tarp/i,g:780,label:'Benchmark UL'},
 {cat:'Sleep',match:/sleeping|quilt|kantong tidur|\bSB\b/i,g:650,label:'Benchmark UL'},
 {cat:'Cook',match:/kompor|stove|nesting|cook|panci/i,g:200,label:'Benchmark UL'}];
 // ===== I18N (kunci = teks Indonesia) =====
-const I18N={id:{},en:{'Kalkulator Berat':'Weight Calculator','Preferensi':'Preferences','Satuan Berat':'Weight Unit','Backup Data':'Data Backup','Reset Data Contoh':'Reset Sample Data','Pulihkan cadangan':'Restore backup','+ Trip Baru':'+ New Trip','Buat Trip Baru':'New Trip','Edit Trip':'Edit Trip','Nama Perjalanan':'Trip Name','Durasi / Catatan':'Duration / Notes','Buat Trip':'Create Trip','Simpan Perubahan':'Save Changes','Simpan ke Locker':'Save to Locker','Tambah Gear ke Locker':'Add Gear to Locker','3 Terberat (Base)':'Top 3 Heaviest (Base)','Edit':'Edit','Duplikat':'Duplicate','Hapus':'Delete','Belum ada target.':'No target yet.','Trip masih kosong.':'Trip is empty.','Belum ada barang base.':'No base items yet.','Buka Locker':'Open Locker','Buka Pack ›':'Open Pack ›','Aktifkan':'Activate','Tandai selesai':'Mark completed','+ Buat dari template':'+ Create from template','Coba tanpa':'Try without','Pakai lagi':'Use again','Dibawa sebagai':'Carried as','Semua gear':'All gear','✓ Di Trip':'✓ In Trip','Sinkron & Berbagi':'Sync & Share','Kirim data ke perangkat lain':'Send data to another device','Bagikan pack list trip aktif':'Share active pack list','Gear grup':'Group gear','Pindai QR':'Scan QR'}};
+const I18N={id:{},en:{'Detail barang ·':'Item details ·','Sumber bobot':'Weight source','Belum dicatat':'Unspecified','Timbang sendiri':'Self-weighed','Spesifikasi produsen':'Manufacturer','Perkiraan':'Estimate','Bahasa, rekomendasi & Wrapped':'Language, recommendations & Wrapped','Perjalanan':'Trips','Rincian':'Details','Buat stiker':'Make sticker','Isi tas':'Pack list','Profil':'Profile','Kategori dan merek ·':'Category and brand ·','Kalkulator Berat':'Weight Calculator','Preferensi':'Preferences','Satuan Berat':'Weight Unit','Backup Data':'Data Backup','Reset Data Contoh':'Reset Sample Data','Pulihkan cadangan':'Restore backup','+ Trip Baru':'+ New Trip','Buat Trip Baru':'New Trip','Edit Trip':'Edit Trip','Nama Perjalanan':'Trip Name','Durasi / Catatan':'Duration / Notes','Buat Trip':'Create Trip','Simpan Perubahan':'Save Changes','Simpan ke Locker':'Save to Locker','Tambah Gear ke Locker':'Add Gear to Locker','3 Terberat (Base)':'Top 3 Heaviest (Base)','Edit':'Edit','Duplikat':'Duplicate','Hapus':'Delete','Belum ada target.':'No target yet.','Trip masih kosong.':'Trip is empty.','Belum ada barang base.':'No base items yet.','Buka Locker':'Open Locker','Buka Pack ›':'Open Pack ›','Aktifkan':'Activate','Tandai selesai':'Mark completed','+ Buat dari template':'+ Create from template','Coba tanpa':'Try without','Pakai lagi':'Use again','Dibawa sebagai':'Carried as','Semua gear':'All gear','✓ Di Trip':'✓ In Trip','Sinkron & Berbagi':'Sync & Share','Kirim data ke perangkat lain':'Send data to another device','Bagikan pack list trip aktif':'Share active pack list','Gear grup':'Group gear','Pindai QR':'Scan QR'}};
 const $=id=>document.getElementById(id),T=(i,e)=>state.lang==='en'?e:i,orig=new WeakMap();
 function translate(){const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const o=orig.get(n),src=o&&n.data===o.out?o.src:n.data,k=src.trim(),out=state.lang==='en'&&I18N.en[k]?src.replace(k,I18N.en[k]):src;if(n.data!==out)n.data=out;orig.set(n,{src,out})}document.documentElement.lang=state.lang||'id'}
 // ===== Calculators =====
-const tier=g=>g<=0?'':g<2500?'Super Ultralight':g<4500?'Ultralight':g<5000?'Lightweight':g<6000?'Minimalist':'Standard';
+const tier=g=>g<=0?'':g<2500?'Super Ultralight':g<4500?'Ultralight':g<=KippuShare.limit?'Lightweight':g<6000?'Minimalist':'Standard';
 function consumables({days,people,temp,cook,water}){const day=(2.5+[.5,1,1.8][cook])*people,cold=temp<5?1.4:temp<10?1.2:1;
 return{day,total:day*days,carry:water==='terbatas'?day*days:water==='sedang'?day:Math.min(day,2*people),gas:Math.ceil([15,30,50][cook]*people*days*cold)}}
 const clean=g=>{const{photo,...x}=g;return x};
 function el(tag,html,parent,cls){const e=document.createElement(tag);e.innerHTML=html;if(cls)e.className=cls;parent?.append(e);return e}
 const btn=(label,parent,fn)=>{const b=el('button',label,parent,'v3b');b.type='button';b.onclick=e=>{e.stopPropagation();fn()};return b};
-function dialog(title){const d=el('dialog','',document.body,'v3d');el('h3',title,d);btn(T('Tutup','Close'),d,()=>d.close());d.onclose=()=>d.remove();d.showModal();return d}
+function dialog(title){const d=el('dialog','',document.body,'v3d');d.setAttribute('aria-label',el('h3',title,d).textContent);btn(T('Tutup','Close'),d,()=>d.close());d.onclose=()=>d.remove();d.showModal();return d}
 // ===== CanvasRenderers =====
 function canvas(w,h){const c=el('canvas','');c.width=w;c.height=h;return c}
 function txt(x,s,px,py,size,color,font='IBM Plex Mono',max){x.font=`600 ${size}px "${font}",sans-serif`;x.fillStyle=color;x.fillText(s,px,py,max)}
@@ -46,15 +46,15 @@ const rows=list.map(t=>({t,s:getTripStats(t,true),lines:tripLines(t,true)})).fil
 const cats={},freq={};rows.forEach(r=>r.lines.forEach(({g,qty})=>{cats[g.category]=(cats[g.category]||0)+g.weight*qty;freq[g.name]=(freq[g.name]||0)+1}));
 const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]),low=[...rows].sort((a,b)=>a.s.base-b.s.base)[0];
 const c=canvas(1080,1920),x=c.getContext('2d'),ink=night?'#F3F4F1':'#1E2321';
-x.fillStyle=night?'#111513':'#2F483E';x.fillRect(0,0,1080,1920);notch(x,80,250,920,1370,64);x.fillStyle=night?'#1E2321':'#F3F4F1';x.fill();
-txt(x,'KIPPU Wrapped',130,360,70,ink,'Plus Jakarta Sans');txt(x,(preview?'PREVIEW · ':'')+(all?'All-Time':year),130,415,30,'#7E8C85');
-let y=500;const row=(k,v)=>{txt(x,k,130,y,26,'#7E8C85','Inter');txt(x,v,130,y+62,50,ink,undefined,820);y+=132};
+x.fillStyle=night?'#121514':'#2F483E';x.fillRect(0,0,1080,1920);notch(x,80,250,920,1370,64);x.fillStyle=night?'#1A1E1C':'#F3F4F1';x.fill();
+txt(x,'KIPPU Wrapped',130,360,70,ink,'Plus Jakarta Sans');txt(x,(preview?'PREVIEW · ':'')+(all?'All-Time':year),130,415,30,(night?'#CEDBD3':'#2F483E'));
+let y=500;const row=(k,v)=>{txt(x,k,130,y,26,(night?'#CEDBD3':'#2F483E'),'Inter');txt(x,v,130,y+62,50,ink,undefined,820);y+=132};
 row(T('Total trip / hari','Trips / days'),`${rows.length} / ${rows.reduce((n,r)=>n+(r.t.days||1),0)}`);
 row(T('Rata-rata base weight','Average base weight'),formatWeight(Math.round(rows.reduce((n,r)=>n+r.s.base,0)/rows.length)));
 row(T('Base weight terendah','Lowest base weight'),formatWeight(low.s.base));txt(x,low.t.mountain||low.t.name,130,y-28,30,ink,'Inter',820);y+=25;
 row(T('Kategori paling berat','Heaviest category'),top(cats)[0][0]);
-txt(x,T('Gear paling sering dibawa','Most carried gear'),130,y,26,'#7E8C85','Inter');top(freq).slice(0,3).forEach(([n,v],i)=>txt(x,`${i+1}. ${n} (${v}×)`,130,y+52+i*48,32,ink,'Inter',820));
-if(appUrl())qr(x,appUrl(),780,1390,190);txt(x,'Light by Design.',130,1570,28,'#7E8C85');return c}
+txt(x,T('Gear paling sering dibawa','Most carried gear'),130,y,26,(night?'#CEDBD3':'#2F483E'),'Inter');top(freq).slice(0,3).forEach(([n,v],i)=>txt(x,`${i+1}. ${n} (${v}×)`,130,y+52+i*48,32,ink,'Inter',820));
+if(appUrl())qr(x,appUrl(),780,1390,190);txt(x,'Light by Design.',130,1570,28,(night?'#CEDBD3':'#2F483E'));return c}
 function wrappedDialog(){const d=dialog('KIPPU Wrapped'),p=el('select',`<option value="">${T('Tahun Ini','This Year')}</option><option value="1">All-Time</option>`,d),m=el('select','<option value="">Paper Light</option><option value="1">Night Camp</option>',d),img=el('img','',d);let c,n=0;
 const draw=async()=>{const k=++n,r=await wrapped(!!p.value,!!m.value);if(k!==n)return;c=r;img.src=c?c.toDataURL():'';img.alt=c?'KIPPU Wrapped':T('Belum ada trip berisi gear.','No trips with gear yet.')};p.onchange=m.onchange=draw;draw();
 btn(T('Unduh PNG','Download PNG'),d,()=>c&&save(c,'kippu-wrapped.png'));
@@ -80,15 +80,22 @@ const badge=(g,parent)=>tier(g)&&el('span',tier(g),parent,'v3t');
 const idOf=(b)=>b.getAttribute('onclick').match(/'([^']*)'/)[1];
 function ui(){
 document.querySelectorAll('.v3x').forEach(e=>e.remove());
-const sel=$('trip-mountain')||(()=>{const s=el('select','<option value="">Preset gunung (opsional)</option>'+MOUNTAIN_PRESETS.map(m=>`<option value="${m.name}">${m.name} · ${m.elevationM} mdpl</option>`).join(''),null,'v3s');s.id='trip-mountain';const h=el('small','');h.id='v3-hint';$('trip-submit').before(s,h);s.onchange=hint;return s})();
-document.querySelectorAll('#locker-list [onclick^="openGearModal"]').forEach(b=>{const g=state.gear.find(x=>x.id===idOf(b)),p=btn(g.photo?`<img src="${g.photo}" alt="">`:'📷',b.parentElement,()=>photo(g.id));p.classList.add('v3x','v3p');p.setAttribute('aria-label','Foto gear');b.parentElement.parentElement.prepend(p)});
-const bar=el('div','',null,'v3x v3r');$('locker-list').before(bar);btn('Cetak Label Tag',bar,()=>{const ids=[...document.querySelectorAll('#locker-list [onclick^="openGearModal"]')].map(idOf),f=$('locker-filter').value;labelDialog(f?f.slice(2):'Gear Locker',state.gear.filter(g=>ids.includes(g.id)).map(g=>({g,qty:1})))});
+const sel=$('trip-mountain')||(()=>{const s=el('select','<option value="">Preset gunung (opsional)</option>'+MOUNTAIN_PRESETS.map(m=>`<option value="${m.name}">${m.name} · ${m.elevationM} mdpl</option>`).join(''),null,'v3s');s.id='trip-mountain';s.setAttribute('aria-label','Preset gunung (opsional)');s.setAttribute('aria-describedby','v3-hint');const h=el('small','');h.id='v3-hint';$('trip-submit').before(s,h);s.onchange=hint;return s})();
+const bar=el('div','',null,'v3x v3r');$('locker-list').after(bar);btn('Cetak Label Tag',bar,()=>{const ids=[...document.querySelectorAll('#locker-list [onclick^="openGearModal"]')].map(idOf),f=$('locker-filter').value;labelDialog(f?f.slice(2):'Gear Locker',state.gear.filter(g=>ids.includes(g.id)).map(g=>({g,qty:1})))});
 const trip=activeTrip(),lines=trip?tripLines(trip):[],host=el('div','',$('top-heavy').parentElement,'v3x');
 if(trip){const r=el('div','',host,'v3r');btn(T('Hitung air & gas','Water & gas calculator'),r,calcDialog);
 const m=MOUNTAIN_PRESETS.find(p=>p.name===trip.mountain);if(m)el('small',info(m),host)}
-if(state.swap!==false)SWAP_CATALOG.forEach(s=>{const hit=lines.filter(l=>l.g.type==='base'&&(l.g.category===s.cat||s.match.test(l.g.name))&&s.match.test(l.g.name)).sort((a,b)=>b.g.weight-a.g.weight)[0];if(!hit)return;const save=s.g==null?0:hit.g.weight-s.g;if(s.g!=null&&save<=0)return;
-el('p',`${esc(hit.g.name)}: ${formatWeight(hit.g.weight)} vs ${s.label}: ${s.g==null?T('bobot belum diisi','weight not set'):formatWeight(s.g)}${save?`<br><b>${T('Potensi hemat','Potential saving')} -${formatWeight(save)} (-${Math.round(save/hit.g.weight*100)}%)</b>`:''}`,host,'v3c')});
-if(!$('v3-set')){const s=el('div','',null,'v3r');s.id='v3-set';$('cloud-card').before(s);
+if(state.swap!==false)SWAP_CATALOG.forEach(s=>{const hit=lines.filter(l=>l.g.type==='base'&&(l.g.category===s.cat||s.match.test(l.g.name))&&s.match.test(l.g.name)).sort((a,b)=>b.g.weight-a.g.weight)[0];if(!hit)return;
+if(s.g==null){
+  if(/neeko\s*25/i.test(hit.g.name))return;
+  const hint=el('p','',host,'v3c neeko-note');
+  el('strong',s.label,hint);
+  el('span',T('Dalam pengembangan. Target desain 25 L dan kurang dari 400 g. Bobot produksi belum terverifikasi.','In development. Design targets are 25 L and under 400 g. Production weight is unverified.'),hint);
+  return;
+}
+const save=hit.g.weight-s.g;if(save<=0)return;
+el('p',`${esc(hit.g.name)}: ${formatWeight(hit.g.weight)} vs ${s.label}: ${formatWeight(s.g)}${save?`<br><b>${T('Potensi hemat','Potential saving')} -${formatWeight(save)} (-${Math.round(save/hit.g.weight*100)}%)</b>`:''}`,host,'v3c')});
+if(!$('v3-set')){const s=el('div','',null,'v3r');s.id='v3-set';$('profile-extra').append(s);
 const set=(k,v)=>{if(!KippuStatus.allow())return;state[k]=v;persist();render()};
 btn('ID | EN',s,()=>set('lang',state.lang==='en'?'id':'en'));btn('',s,()=>set('swap',state.swap===false)).id='v3-swap';btn('KIPPU Wrapped',s,wrappedDialog)}
 $('v3-swap').textContent=`${T('Tampilkan Rekomendasi Gear KIPPU','Show KIPPU gear suggestions')}: ${state.swap===false?'OFF':'ON'}`;
@@ -102,5 +109,8 @@ $('bk-summary').textContent=state.trips.length+' trip · '+state.gear.length+' g
 translate()}
 const info=m=>`${m.name} (estimasi referensi): ${m.nightTempMinC}–${m.nightTempMaxC} °C, sleep system comfort ${m.nightTempMinC-3} s/d ${m.nightTempMinC} °C. Air ${m.waterAvailability}. ${m.waterNotes} Gaya: ${m.recommendedStyle}.`;
 function hint(){const m=MOUNTAIN_PRESETS.find(p=>p.name===$('trip-mountain').value);$('v3-hint').textContent=m?info(m):''}
-window.KippuV3={elevation:name=>MOUNTAIN_PRESETS.find(m=>m.name===name)?.elevationM,label:labelDialog,render:ui,hint,tier,consumables,clean};
+function lockerPhotos(){
+document.querySelectorAll('#locker-list [onclick^="openGearModal"]').forEach(b=>{const g=state.gear.find(x=>x.id===idOf(b)),p=btn(g.photo?`<img src="${g.photo}" alt="">`:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>',b.parentElement,()=>photo(g.id));p.classList.add('v3p');p.setAttribute('aria-label','Foto gear '+g.name);b.parentElement.parentElement.prepend(p)});
+}
+window.KippuV3={lockerPhotos,elevation:name=>MOUNTAIN_PRESETS.find(m=>m.name===name)?.elevationM,label:labelDialog,render:ui,hint,tier,consumables,clean};
 })();
