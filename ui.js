@@ -1,7 +1,16 @@
 const activeTrip = () => state.trips.find(t => t.id === state.activeTripId) || state.trips[0];
-    const simulating = trip => !!trip && trip.items.some(i => excluded.has(exKey(trip, i.id)));
-    const tripLines = (trip, all = false, byId = new Map(state.gear.map(g => [g.id, g]))) => trip.items.filter(i => all || !excluded.has(exKey(trip, i.id))).map(i => ({ g: byId.get(i.id), qty: i.qty, packed: i.packed, typeOverride: i.typeOverride })).filter(l => l.g)
+    const simulating = trip => !!trip && trip.items.some(i => i.ghosted);
+    const tripLines = (trip, all = false, byId = new Map(state.gear.map(g => [g.id, g]))) => trip.items.filter(i => all || !i.ghosted).map(i => ({ g: byId.get(i.id), qty: i.qty, packed: i.packed, typeOverride: i.typeOverride })).filter(l => l.g)
       .map(l => ({ ...l, g: { ...l.g, type: l.typeOverride || l.g.type } }));
+    const words=(id,en)=>state.lang==='en'?en:id;
+    const loadName=(type,long=false)=>words(
+      {base:long?'Berat dasar':'Dasar',worn:'Dipakai',consumable:long?'Habis pakai':'Bekal'}[type],
+      {base:'Base',worn:'Worn',consumable:long?'Consumable':'Cons'}[type]
+    )||type;
+    const categoryName=name=>state.lang==='en'?name:({
+      Packs:'Ransel',Shelters:'Tenda',Shelter:'Tenda',Sleep:'Perlengkapan tidur',Apparel:'Pakaian',
+      'Kitchen & Water':'Dapur & air',Kitchen:'Dapur',Essentials:'Perlengkapan utama'
+    })[name]||name;
     const pct = (part, total) => total ? (part / total) * 100 : 0;
 
     function formatWeight(grams) {
@@ -62,7 +71,7 @@ const activeTrip = () => state.trips.find(t => t.id === state.activeTripId) || s
       const button = document.getElementById('theme-toggle');
       let timer, held = false;
       const cancel = () => clearTimeout(timer);
-      button.setAttribute('aria-label', 'Ganti tema. Tahan untuk Red-Light.');
+      button.setAttribute('aria-label', 'Ganti tema. Tahan untuk cahaya merah.');
       button.addEventListener('pointerdown', () => {
         held = false;
         cancel();
@@ -80,7 +89,7 @@ const activeTrip = () => state.trips.find(t => t.id === state.activeTripId) || s
     (() => {
       const row = document.createElement('label');
       row.className = 'p-4 flex items-center justify-between gap-3 text-sm font-medium';
-      row.innerHTML = 'Tema & Cahaya Malam<select id="theme-select" class="rounded-lg border border-[#D5DDD8] bg-white px-2 text-xs"><option value="light">Terang</option><option value="dark">Gelap</option><option value="red">Red-Light tenda</option></select>';
+      row.innerHTML = 'Tema<select id="theme-select" class="rounded-lg border border-[#D5DDD8] bg-white px-2 text-xs"><option value="light">Terang</option><option value="dark">Gelap</option><option value="red">Merah tenda</option></select>';
       row.lastElementChild.onchange = e => setTheme(e.target.value);
       document.getElementById('unit-toggle').closest('[class*="divide-y"]').append(row);
     })();

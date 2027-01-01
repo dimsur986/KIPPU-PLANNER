@@ -19,7 +19,7 @@
       };
       if (!data.name || !data.category || !Number.isInteger(data.weight) || data.weight < 1 || data.weight > 1e6) return showToast('Pilih kategori, isi nama, dan berat gram bulat (1–1.000.000).');
       const existing = app.state().gear.find(g => g.id === editId);
-      if (!existing && app.state().gear.length >= 2000) return showToast('Locker penuh (2.000 gear).');
+      if (!existing && app.state().gear.length >= 2000) return showToast('Loker penuh (2.000 barang).');
       let created = null;
       if (existing) {
         Object.assign(existing, data);
@@ -40,7 +40,7 @@
       if (!ok) return; // formulir tetap terisi untuk dicoba lagi
       closeModals();
       render();
-      showToast(existing ? 'Perubahan gear disimpan.' : 'Gear ditambahkan ke Locker.');
+      showToast(existing ? 'Tersimpan.' : 'Barang ditambahkan ke Loker.');
     }
     function deleteGear(gearId) {
       const at = app.state().gear.findIndex(g => g.id === gearId);
@@ -52,7 +52,7 @@
       });
       persist();
       render();
-      showToast('Gear dihapus.', () => {
+      showToast('Barang dihapus.', () => {
         app.state().gear.splice(at, 0, gear);
         removed.forEach(({ t, i, item }) => t.items.splice(i, 0, item));
       });

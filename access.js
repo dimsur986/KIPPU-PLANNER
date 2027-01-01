@@ -24,7 +24,7 @@ window.KippuAccess = (() => {
   const symbols = {
     edit:'M4 16 16 4l4 4L8 20l-5 1z M13 7l4 4',
     done:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9 M8 12l3 3 5-6',
-    label:'M4 11V4h7l10 10-7 7L4 11Z M8 8h.1',
+    label:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM16 11h2',
     transfer:'M4 14v6h16v-6 M12 3v12 M7 8l5-5 5 5',
     copy:'M8 8h12v13H8z M4 16H3V3h12v1',
     delete:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',

@@ -1,25 +1,25 @@
 const shareCard = document.getElementById('cloud-card');
 shareCard.replaceChildren();
-addEl('p', 'Sinkron & Berbagi', shareCard).className = 'font-medium';
+addEl('p', 'Berbagi', shareCard).className = 'font-medium';
 addEl('button', 'Kirim data ke perangkat lain', shareCard, () =>
   sendLink(
-    'Sinkron perangkat',
+    'Kirim ke perangkat lain',
     'sync',
     { schemaVersion: 2, gear: state.gear.map(KippuV3.clean), trips: state.trips },
-    'Berisi semua gear dan trip Anda. Jangan bagikan ke orang lain.',
+    'Berisi semua barang dan perjalanan. Jangan bagikan ke orang lain.',
   ),
 );
-addEl('button', 'Bagikan pack list trip aktif', shareCard, () =>
+addEl('button', 'Bagikan daftar barang', shareCard, () =>
   activeTrip()
     ? sendLink(
-        'Pack list publik',
+        'Daftar barang publik',
         'list',
         publicList(),
         'Siapa pun yang punya tautan bisa melihat. Tautan tidak bisa dicabut.',
       )
-    : showToast('Belum ada trip.'),
+    : showToast('Belum ada perjalanan.'),
 );
-addEl('button', 'Gear grup', shareCard, openGroupDialog);
+addEl('button', 'Barang grup', shareCard, openGroupDialog);
 addEl('button', 'Pindai QR', shareCard, scanQr);
 Object.assign(window, { simulateQrScan: scanQr });
 var Yr;

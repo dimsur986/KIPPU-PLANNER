@@ -37,14 +37,14 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       document.getElementById('target-unit').textContent = state.unit === 'imperial' ? 'lb' : 'kg';
       const note = document.getElementById('preview-note');
       note.classList.toggle('hidden', !simulating(trip));
-      note.innerHTML = `Simulasi: Base −${formatWeight(real - base)}, Total Pack −${formatWeight(savedTotal)}. <button onclick="applySimulation()" class="underline">Terapkan</button> <button onclick="shareActiveTrip()" class="underline">Bagikan simulasi</button> <button onclick="resetSimulation()" class="underline">Batalkan</button>`;
+      note.innerHTML = `Simulasi · Dasar −${formatWeight(real - base)}, Berat tas −${formatWeight(savedTotal)}. <button onclick="applySimulation()" class="underline">Terapkan</button> <button onclick="shareActiveTrip()" class="underline">Bagikan simulasi</button> <button onclick="resetSimulation()" class="underline">Batalkan</button>`;
 
       const lines = trip ? tripLines(trip) : [];
       progress(trip);
 
       document.getElementById('top-heavy').innerHTML = lines.filter(l => l.g.type === 'base')
         .sort((a, b) => b.g.weight * b.qty - a.g.weight * a.qty).slice(0, 3)
-        .map(({ g, qty }, i) => `<li><button type="button" data-goto="${g.id}"><span class="truncate">${i + 1}. ${esc(g.name)}</span><span class="font-mono shrink-0">${formatWeight(g.weight * qty)}</span></button></li>`).join('') || '<li class="text-slateMist">Belum ada barang base.</li>';
+        .map(({ g, qty }, i) => `<li><button type="button" data-goto="${g.id}"><span class="truncate">${i + 1}. ${esc(g.name)}</span><span class="font-mono shrink-0">${formatWeight(g.weight * qty)}</span></button></li>`).join('') || '<li class="text-slateMist">Belum ada barang dengan berat dasar.</li>';
     }
 
 
@@ -65,7 +65,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       const info=packingState(trip), {total,done,ready}=info, en=state.lang==='en';
       const count=`${done}/${total}`;
       document.getElementById('pack-progress-text').textContent=ready
-        ? `${count} ${en?'ready':'siap'} ✓`
+        ? count
         : `${count} ${en?'packed':'di tas'}`;
       document.getElementById('pack-progress').style.width = `${pct(done, total)}%`;
       window.KippuPack?.hud();
@@ -94,6 +94,9 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
 
       const trip = activeTrip();
       document.getElementById('pk-studio').disabled=!trip;
+      document.getElementById('pk-print').disabled=!trip;
+      document.getElementById('pk-print').title=words('Cetak perjalanan','Print trip');
+      document.getElementById('pk-print').setAttribute('aria-label',document.getElementById('pk-print').title);
       const reset=document.getElementById('clear-filter');
       reset.hidden=true;
       if (!trip) {
@@ -102,7 +105,7 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
         document.getElementById('stat-ul-badge').classList.add('hidden');
         renderExtras(null, 0, 0);
         renderDonut(null);
-        document.getElementById('pack-items-list').innerHTML = '<p class="text-xs text-slateMist text-center p-4">Belum ada trip. Mulai dari tab Perjalanan.</p>';
+        document.getElementById('pack-items-list').innerHTML = '<p class="text-xs text-slateMist text-center p-4">Buat perjalanan untuk mulai berkemas.</p>';
         return;
       }
       const real = getTripStats(trip, true);
@@ -123,12 +126,12 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
 
       const list = document.getElementById('pack-items-list');
       if (trip.items.length === 0) {
-        list.innerHTML = `<div class="border border-dashed border-[#D5DDD8] dark:border-white/15 rounded-xl p-6 text-center text-xs text-slateMist">Tasmu masih kosong. Ketuk + untuk memilih barang dari Locker.</div>`;
+        list.innerHTML = `<div class="border border-dashed border-[#D5DDD8] dark:border-white/15 rounded-xl p-6 text-center text-xs text-slateMist">${words('Tas masih kosong.','Your pack is empty.')}<button type="button" class="start-packing" onclick="switchTab('locker')">${words('Pilih barang dari Loker','Choose from Locker')}</button></div>`;
         return;
       }
 
       reset.hidden=!catFilter;
-      reset.textContent=catFilter+' ×';
+      reset.textContent=categoryName(catFilter)+' ×';
       renderChecklist(trip);
     }
 
@@ -153,48 +156,48 @@ const getTripStats = (trip, all = false) => stats(tripLines(trip, all));
       const list = document.getElementById('locker-list');
       const q = document.getElementById('locker-search').value.trim().toLowerCase();
       const sel = document.getElementById('locker-filter'), f = sel.value;
-      sel.innerHTML = '<option value="">Semua gear</option>' + [...TYPES.map(t => ['t:' + t, t]), ...[...new Set(state.gear.map(g => g.category))].map(c => ['c:' + c, c])].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
+      sel.innerHTML = '<option value="">Semua barang</option>' + [...TYPES.map(t => ['t:' + t, t]), ...[...new Set(state.gear.map(g => g.category))].map(c => ['c:' + c, c])].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
       sel.value = f; if (sel.selectedIndex < 0) sel.value = '';
       const k = sel.value;
 
       const pill = document.getElementById('locker-active-trip');
       pill.hidden = !trip;
-      if (trip) pill.textContent = `Trip aktif: ${trip.name}${trip.code ? ` (${trip.code})` : ''}`;
+      if (trip) pill.textContent = `${words('Isi tas','Pack')} · ${trip.name}`;
 
       const chips = document.getElementById('locker-chips');
-      chips.innerHTML = LOCKER_CHIPS.map(([v, n]) => `<button type="button" class="lk-chip" data-filter="${esc(v)}" aria-pressed="${k === v}" onclick="setLockerFilter('${v}')">${esc(n)}</button>`).join('');
+      chips.innerHTML = LOCKER_CHIPS.map(([v, n]) => `<button type="button" class="lk-chip" data-filter="${esc(v)}" aria-pressed="${k === v}" onclick="setLockerFilter('${v}')">${v?loadName(v.slice(2)):words('Semua','All')}</button>`).join('');
 
       const sortBtn = document.getElementById('locker-sort');
       sortBtn.textContent = lockerSortDesc ? '↓ Terberat' : '↑ Teringan';
       sortBtn.setAttribute('aria-label', lockerSortDesc ? 'Diurutkan dari terberat, ketuk untuk membalik' : 'Diurutkan dari teringan, ketuk untuk membalik');
 
-      const maxWeight = Math.max(1, ...state.gear.map(g => g.weight || 0));
-      const typeVar = t => t === 'consumable' ? '--cons' : t === 'worn' ? '--worn' : '--base';
+      const chosen=new Set(trip?.items.map(i=>i.id));
+
 
       list.innerHTML = state.gear
-        .filter(g => `${g.name} ${g.category} ${g.brand || ''}`.toLowerCase().includes(q) && (!k || k === 't:' + g.type || k === 'c:' + g.category))
+        .filter(g => `${g.name} ${g.category} ${categoryName(g.category)} ${g.brand || ''}`.toLowerCase().includes(q) && (!k || k === 't:' + g.type || k === 'c:' + g.category))
         .sort((a, b) => lockerSortDesc ? b.weight - a.weight : a.weight - b.weight)
         .map(g => {
-        const inTrip = trip && trip.items.some(i => i.id === g.id);
+        const inTrip = chosen.has(g.id);
         const source=state.lang==='en'?{measured:'Self-weighed',maker:'Manufacturer',estimate:'Estimate'}:{measured:'Timbang sendiri',maker:'Spesifikasi produsen',estimate:'Perkiraan'};
-        const barPct = Math.max(2, Math.round((g.weight / maxWeight) * 100));
+
         return `
           <div data-locker="${g.id}" class="lk-row bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <div class="lk-bar" style="width:${barPct}%;background:var(${typeVar(g.type)})"></div>
+
             <div class="lk-data min-w-0">
               <p>${esc(g.name)}</p>
-              <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${formatWeight(g.weight)} · ${g.type} · ${esc(g.category)}${g.brand ? ` · ${esc(g.brand)}` : ''}</p>
+              <p class="font-mono text-[10px] text-slateMist uppercase tabular-nums">${formatWeight(g.weight)} · ${loadName(g.type,true)} · ${esc(categoryName(g.category))}${g.brand ? ` · ${esc(g.brand)}` : ''}</p>
               ${KippuCore.WEIGHT_SOURCES.includes(g.weightSource)?`<small class="source-note">${source[g.weightSource]}</small>`:''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <button aria-pressed="${!!inTrip}" aria-label="${inTrip?'Di Trip':'Tambah ke Trip'} · ${esc(g.name)}" onclick="toggleGearInTrip('${g.id}')" class="font-mono text-[11px] px-2.5 py-1 rounded-lg border ${inTrip ? 'border-mint text-mint bg-mint/10' : 'border-ember text-ember'}">
-                ${inTrip ? '✓ Di Trip' : '+ Trip'}
+              <button aria-pressed="${!!inTrip}" aria-label="${inTrip?words('Keluarkan dari tas','Remove from pack'):words('Masukkan ke tas','Add to pack')} · ${esc(g.name)}" onclick="toggleGearInTrip('${g.id}')" class="font-mono text-[11px] px-2.5 py-1 rounded-lg border ${inTrip ? 'border-mint text-mint bg-mint/10' : 'border-ember text-ember'}">
+                ${inTrip ? words('✓ Dipilih','✓ Added') : words('+ Tas','+ Pack')}
               </button>
-              <button onclick="openGearModal('${g.id}')" class="w-8 h-8 text-slateMist hover:text-ember" title="Edit" aria-label="Edit ${esc(g.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 16L16 4l4 4-12 12-5 1zM13 7l4 4"/></svg></button>
+              <button onclick="openGearModal('${g.id}')" class="w-8 h-8 text-slateMist hover:text-ember" title="Ubah" aria-label="Ubah ${esc(g.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 16L16 4l4 4-12 12-5 1zM13 7l4 4"/></svg></button>
             </div>
           </div>
         `;
-      }).join('') || '<p class="text-sm p-4 text-center text-slateMist">'+(state.gear.length?'Gear tidak ditemukan. Coba kata lain atau pilih Semua.':'Ketuk + Gear untuk menambahkan barang pertama.')+'</p>';
+      }).join('') || '<p class="text-sm p-4 text-center text-slateMist">'+(state.gear.length?'Barang tidak ditemukan. Coba kata lain atau pilih Semua.':'Mulai dari barang yang kamu punya.')+'</p>';
       window.KippuV3?.lockerPhotos();
       restoreFocus?.();
     }

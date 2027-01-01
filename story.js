@@ -110,6 +110,7 @@
   function setMode(next){
     if(!KippuExport.current())return;
     mode=next;resizeShare();
+    box.classList.toggle('quick-open',mode==='sticker'&&box.querySelector('#studio').classList.contains('quick'));
     modal.classList.toggle('studio-open',mode==='sticker');
     ticketBox().firstElementChild.hidden=mode!=='klasik';
     box.querySelector('#st-card').hidden=mode!=='ticket';
@@ -117,7 +118,7 @@
     box.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
     ticketBox().parentElement.scrollTop=0;
     KippuExport.changed();
-    if(mode==='sticker')studio.draw();
+    if(mode==='sticker'){studio.draw();box.querySelector('#st-close').focus()}
     if(mode==='ticket')ticket(canvas.getContext('2d'), data());
   }
   async function open(session,initial){
@@ -126,7 +127,7 @@
     box.id='st-modes';
     viewport?.addEventListener('resize',resizeShare);
     viewport?.addEventListener('scroll',resizeShare);
-    box.innerHTML=`<div class="mode-row"><button data-mode="klasik">${en?'Classic':'Klasik'}</button><button data-mode="ticket">${en?'Card':'Kartu'} 9:16</button><button data-mode="sticker">Sticker Studio · 8</button></div>
+    box.innerHTML=`<div class="mode-row"><button data-mode="klasik">${en?'Classic':'Klasik'}</button><button data-mode="ticket">${en?'Card':'Kartu'} 9:16</button><button data-mode="sticker">${en?'Stickers':'Stiker'}</button></div>
       <div id="st-card" hidden><label>${en?'Theme':'Tema'} <select id="st-theme"><option value="paper">Paper Light</option><option value="night">Night Camp</option></select></label>
       <canvas width="1080" height="1920" aria-label="Kartu 9:16" class="mx-auto max-h-[55vh] max-w-full"></canvas></div>
       <section id="studio" hidden></section>`;
@@ -135,7 +136,7 @@
     box.style.order='-1';
     canvas=box.querySelector('#st-card canvas');
     box.querySelector('#st-theme').onchange=()=>setMode('ticket');
-    const [instance]=await Promise.all([KippuStudio(box.querySelector('#studio'),session,{...data(),lines:tripLines(session.trip)},initial==='quick'),
+    const [instance]=await Promise.all([KippuStudio(box.querySelector('#studio'),session,{...data(),lines:tripLines(session.trip)},initial!=='sticker',!initial?()=>{setMode('klasik');box.querySelector('[data-mode=sticker]').focus()}:null),
       ...['400 20px Inter','600 20px Inter',`700 20px ${HEAD}`,`600 20px ${MONO}`].map(f=>document.fonts.load(f).catch(()=>{}))]);
     if(!KippuExport.current(session)){instance?.dispose();return}
     studio=instance;

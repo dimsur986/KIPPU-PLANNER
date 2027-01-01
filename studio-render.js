@@ -29,6 +29,13 @@ window.paintSticker = function(canvas,d,info,coords){
   const simY=d.preset==='mag'?h*.445:126;
   const reserved=sim?[{x:w/2-114,y:simY-7,w:228,h:64}]:[];
   let layout={boxes:new Map(),crowded:false}, empty=false;
+  if(KippuStudioModel.paper(d.preset)){
+    c.shadowColor='transparent';c.shadowBlur=c.shadowOffsetY=0;
+    c.globalAlpha=d.opacity/100;
+    KippuPaper.paint(c,d,info,{ink:d.color==='dark'?'#1E2321':'#FFFFFF',mono,head});
+    c.restore();
+    return {...layout,empty:false,pins:[]};
+  }
   if(KippuStudioModel.modern(d.preset)){
     KippuStatsArt.paint(c,d,info,{ink,mono,head,glass,box});
     c.restore();

@@ -1,10 +1,11 @@
 // Model khusus desain. Tidak menyimpan foto, alamat, nama gear, berat, atau opsi berbagi.
 ((root)=>{
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const elements={pin:['nama','berat','totalbase','merek'],exif:['bingkai','exifbar','crosshair','koordinat'],mag:['masthead','noedisi','skinout','tanggal'],
+  const paper=k=>['ticket','weight','notes'].includes(k);
+  const elements={ticket:['trip','tanggal','code','identity'],weight:['trip','identity'],notes:['trip','identity'],pin:['nama','berat','totalbase','merek'],exif:['bingkai','exifbar','crosshair','koordinat'],mag:['masthead','noedisi','skinout','tanggal'],
     minimal:['ridge','trip','identity'],split:['trip','percent','identity'],receipt:['trip','tanggal','barcode','identity'],
     stamp:['tanggal','altitude','duration','identity'],compare:['trip','percent','identity']};
-  const modern=k=>['minimal','split','receipt','stamp','compare'].includes(k);
+  const modern=k=>paper(k)||['minimal','split','receipt','stamp','compare'].includes(k);
   const enabled=d=>d.on[d.preset]||elements[d.preset];
   const defaults=()=>({
     preset:'pin',color:'white',style:'shadow',font:100,opacity:100,
@@ -84,5 +85,5 @@
     }
     return {boxes,crowded};
   }
-  root.KippuStudioModel={clamp,read,defaults,elements,history,size,photoRect,arrange,overlap,modern,enabled};
+  root.KippuStudioModel={clamp,read,defaults,elements,history,size,photoRect,arrange,overlap,modern,enabled,paper};
 })(globalThis);

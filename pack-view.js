@@ -19,7 +19,7 @@ function packingState(trip) {
     if (line.packed) done+=line.qty;
   }
   const full=total>0 && done===total;
-  return {total,done,full,simulated,over:!goal.ok,
+  return {total,done,full,simulated,excess:Math.max(0,goal.base-goal.grams),over:!goal.ok,
     ready:full && goal.base>0 && goal.ok && !simulated};
 }
 function showWeightTarget(){
@@ -29,7 +29,7 @@ function showWeightTarget(){
   target.focus({preventScroll:true});
 }
 function stampText(trip,ready) {
-  return trip?.doneAt ? (state.lang==='en'?'COMPLETED':'SELESAI') : ready?'PACK READY':'';
+  return trip?.doneAt ? (state.lang==='en'?'COMPLETED':'SELESAI') : ready?(state.lang==='en'?'PACK READY':'SIAP BERANGKAT'):'';
 }
 function issueTicket(node) {
   if(!node || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -60,7 +60,7 @@ function renderSummary() {
   const badge = $('stat-ul-badge');
   badge.textContent = goal.badge;
   badge.classList.toggle('hidden', !goal.badge);
-  badge.setAttribute('aria-label','Base Weight '+goal.badge);
+  badge.setAttribute('aria-label',loadName('base',true)+' '+goal.badge);
   $('pk-personal').textContent=goal.personal?(state.lang==='en'?'Your target ':'Targetmu ')+formatWeight(goal.grams):'';
   for(const k of ['base','worn','consumable']){
     $('key-'+k).textContent=s[k].toLocaleString(state.lang==='en'?'en-US':'id-ID')+' g';
@@ -70,7 +70,7 @@ function renderSummary() {
   $('target-input').placeholder = +(DEFAULT_TARGET / gramsPerUnit()).toFixed(2);
   $('target-bar').value = Math.min(100, goal.used);
   $('target-bar').classList.toggle('pk-over', !goal.ok);
-  $('target-status').textContent = empty ? (simulating(trip) ? 'Semua barang dikeluarkan dalam simulasi.' : 'Trip masih kosong.') : !goal.base ? 'Belum ada barang Base.' : !goal.personal ? `Acuan umum ${formatWeight(goal.grams)} · ${goal.ok?goal.used+'% terpakai':'Lebih '+formatWeight(goal.base-goal.grams)}` : `${goal.ok ? `Sisa ruang: ${formatWeight(goal.grams - goal.base)}` : `Lewat ${formatWeight(goal.base - goal.grams)}`} • ${goal.used}% terpakai`;
+  $('target-status').textContent = empty ? (simulating(trip) ? 'Semua barang dikeluarkan dalam simulasi.' : 'Tas masih kosong.') : !goal.base ? 'Belum ada barang dengan berat dasar.' : !goal.ok ? formatWeight(goal.base-goal.grams)+words(' di atas target.',' above target.') : !goal.personal ? words('Acuan umum ','Reference ')+formatWeight(goal.grams)+' · '+goal.used+words('% terpakai','% used') : words('Sisa ','Remaining ')+formatWeight(goal.grams-goal.base)+' · '+goal.used+words('% terpakai','% used');
   $('target-status').className = `font-mono text-xs ${goal.ok ? 'text-slateMist' : 'text-ember'}`;
   $('pk-cut').hidden = !goal.lines.some(l => l.g.type === 'base');
   KippuPack.hud();
@@ -83,7 +83,7 @@ function renderDonut(trip) {
   renderDonut.names = rows.map(r => r[0]);
   if (!sums.has(catFilter)) catFilter = null;
   if (!total) {
-    el.innerHTML = '<p class="text-xs text-slateMist">Belum ada barang base.</p><button onclick="switchTab(\'locker\')" class="underline text-xs">Buka Locker</button>';
+    el.innerHTML = '<p class="text-xs text-slateMist">Belum ada barang dengan berat dasar.</p><button onclick="switchTab(\'locker\')" class="underline text-xs">Buka Loker</button>';
     return;
   }
   let offset = 0;
@@ -94,7 +94,7 @@ function renderDonut(trip) {
     return arc;
   }).join('');
   el.innerHTML = `<div class="pk-donut"><svg viewBox="0 0 42 42" aria-hidden="true">${arcs}<text x="21" y="22.500" text-anchor="middle" font-size="4.500" fill="currentColor" class="font-mono">${formatWeight(total)}</text></svg>
-    <div>${rows.map(([name, w], i) => `<button type="button" onclick="filterCategory(${i})" aria-pressed="${catFilter === name}"><i style="background:${catColor(name)}"></i><span>${esc(name)}</span><b class="font-mono">${Math.round(w / total * 100)}%</b></button>`).join('')}</div></div>`;
+    <div>${rows.map(([name, w], i) => `<button type="button" onclick="filterCategory(${i})" aria-pressed="${catFilter === name}"><i style="background:${catColor(name)}"></i><span>${esc(categoryName(name))}</span><b class="font-mono">${Math.round(w / total * 100)}%</b></button>`).join('')}</div></div>`;
 }
 
 window.KippuPack = (() => {
@@ -108,7 +108,7 @@ window.KippuPack = (() => {
     const goal = baseGoal(trip), real = getTripStats(trip, true).base;
     const done = goal.lines.reduce((n, l) => n + (l.packed ? l.qty : 0), 0), all = goal.lines.reduce((n, l) => n + l.qty, 0);
     bar.style.top = `${document.querySelector('header').offsetHeight + 8}px`;
-    bar.textContent = `BASE ${real === goal.base ? '' : formatWeight(real) + ' → '}${formatWeight(goal.base)} • ${goal.badge ? goal.badge + ' • ' : ''}${done}/${all}`;
+    bar.textContent = `${words('DASAR','BASE')} ${real === goal.base ? '' : formatWeight(real) + ' → '}${formatWeight(goal.base)} • ${goal.badge ? goal.badge + ' • ' : ''}${done}/${all}`;
   }
   function goTo(id) {
     catFilter = null;

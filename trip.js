@@ -15,9 +15,9 @@
         if (!await done()) return;
         closeModals();
         render();
-        return showToast('Perubahan trip disimpan.');
+        return showToast('Tersimpan.');
       }
-      if (app.state().trips.length >= 500 || !document.getElementById('trip-name').value.trim()) return showToast('Nama trip kosong atau sudah 500 trip.');
+      if (app.state().trips.length >= 500 || !document.getElementById('trip-name').value.trim()) return showToast('Isi nama perjalanan. Batas penyimpanan 500 perjalanan.');
       const id = 't_' + Date.now();
       app.state().trips.unshift({
         id,
@@ -32,7 +32,7 @@
       closeModals();
       switchTab('pack');
       issueTicket(document.getElementById('pk-summary'));
-      showToast('Trip baru dibuat.');
+      showToast('Perjalanan dibuat.');
     }
     function duplicateTrip(id) {
       const at = app.state().trips.findIndex(t => t.id === id);
@@ -42,7 +42,7 @@
       app.state().trips.splice(at + 1, 0, copy);
       persist({copy:{from:id,to:copy.id}});
       render();
-      showToast('Trip diduplikasi.', () => {
+      showToast('Perjalanan disalin.', () => {
         app.state().trips = app.state().trips.filter(t => t !== copy);
         app.state().activeTripId = previous;
       });
@@ -56,7 +56,7 @@
       const capture={};
       persist({capture});
       render();
-      showToast('Trip dihapus.', async () => {
+      showToast('Perjalanan dihapus.', async () => {
         if(app.state().trips.some(t=>t.id===trip.id))return;
         app.state().trips.splice(at, 0, trip);
         app.state().activeTripId = previous;
@@ -70,7 +70,7 @@
     }
     function toggleGearInTrip(gearId) {
       const trip = activeTrip();
-      if (!trip) return showToast('Buat trip terlebih dahulu.');
+      if (!trip) return showToast('Buat perjalanan dahulu.');
       if (trip.items.some(i => i.id === gearId)) return removeFromTrip(gearId);
       trip.items.push({ id: gearId, qty: 1 });
       persist();
@@ -85,7 +85,7 @@
       excluded.delete(exKey(trip, gearId));
       persist();
       render();
-      showToast('Barang dikeluarkan dari trip.', () => {
+      showToast('Barang dikeluarkan dari tas.', () => {
         if (!trip.items.some(i => i.id === gearId)) trip.items.splice(at, 0, item);
       });
     }
@@ -106,7 +106,7 @@
       item.collected = item.packed;
       paintStatus(item);
       if (item.packed && document.querySelector("#pack-items-list>.text-xs")) renderChecklist(trip);
-      buzz(trip.items.every(i => i.packed) ? [40, 60, 80] : 20);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)buzz(10);
       persist();
       progress(trip);
     }

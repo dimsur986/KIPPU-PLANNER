@@ -3,8 +3,8 @@ function openGroupDialog() { if (!KippuStatus.allow()) return;
     l0 = () => {
       (setGroupRaw(JSON.stringify(e0)), openGroupDialog());
     };
-  (openDialog('Gear grup'),
-    addEl('button', 'Tambah dari trip aktif', shareDialog, () => {
+  (openDialog('Barang grup'),
+    addEl('button', 'Tambah dari perjalanan aktif', shareDialog, () => {
       if (!activeTrip()) return showToast('Belum ada trip.');
       {
         KippuSyncGroup();
@@ -42,7 +42,7 @@ function openGroupDialog() { if (!KippuStatus.allow()) return;
       `Termasuk yang dikenakan: ${formatWeight(Z.all)}. Total di tas tidak menghitung barang dikenakan.`,
     ),
     e0.some((x) => KippuIntegrity.isOrphan(x, state.collectionId, state.trips)) &&
-      addEl('button', 'Hapus baris dari trip terhapus', shareDialog, () => {
+      addEl('button', 'Hapus baris dari perjalanan terhapus', shareDialog, () => {
         for (let i = e0.length - 1; i >= 0; i--)
           KippuIntegrity.isOrphan(e0[i], state.collectionId, state.trips) && e0.splice(i, 1);
         l0();

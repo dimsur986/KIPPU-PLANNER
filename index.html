@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
-  <meta name="app-version" content="2.3.0-rc.12" />
+  <meta name="app-version" content="2.3.0-rc.14" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KIPPU Planner — Ultralight Gear & Base Weight</title>
@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="rail.css" />
   <link rel="stylesheet" href="access.css" />
   <link rel="stylesheet" href="brand.css" />
+  <link rel="stylesheet" href="departure.css" />
 </head>
 <body class="bg-paper text-basalt dark:bg-darkBg dark:text-paper font-sans antialiased transition-colors duration-200">
 
@@ -52,7 +53,7 @@
       <button id="theme-toggle" class="w-9 h-9 rounded-full border border-[#D5DDD8] dark:border-white/15 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5" title="Ganti Tema">
         <span id="theme-icon" aria-hidden="true" class="text-sm">☾</span>
       </button>
-      <button id="new-trip" aria-label="Trip baru" onclick="openTripModal()"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+      <button id="new-trip" aria-label="Buat perjalanan" onclick="openTripModal()"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
     </header>
 
     <!-- Status penyimpanan (diisi status.js) -->
@@ -68,15 +69,16 @@
       </section>
 
       <!-- VIEW: PACK (CALCULATOR) -->
-      <section aria-label="Pack" id="view-pack" class="hidden space-y-4">
+      <section aria-label="Isi Tas" id="view-pack" class="hidden space-y-4">
         <div class="pk-head">
           <button aria-label="Kembali ke Perjalanan" onclick="switchTab('trips')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
-          <div class="pk-trip"><select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih trip" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
+          <div class="pk-trip"><select id="active-trip-select" onchange="setActiveTrip(this.value)" aria-label="Pilih perjalanan" class="font-display font-bold text-lg bg-transparent border-none cursor-pointer"></select>
             </div>
+          <button type="button" id="pk-print" aria-label="Cetak perjalanan" title="Cetak perjalanan" onclick="KippuPrint.open(activeTrip())"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.65" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM16 11h2"/></svg></button>
           <button aria-label="Bagikan" onclick="shareActiveTrip()"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button>
         </div>
         <div id="pk-summary">
-          <div class="manifest-head"><p class="base-title">BASE WEIGHT</p><span id="pk-code"></span></div>
+          <div class="manifest-head"><p class="base-title">BERAT DASAR</p><span id="pk-code"></span></div>
           <div class="weight-row"><span id="stat-base-weight">0 g</span><span id="pk-delta" hidden></span>
             <span id="stat-ul-badge" class="hidden"></span>
           </div>
@@ -84,42 +86,42 @@
             <div id="bar-base" class="h-full bg-moss"></div><div id="bar-worn" class="h-full bg-slateMist"></div><div id="bar-consumable" class="h-full bg-amberSun"></div>
           </div>
           <dl class="weight-key" aria-label="Komposisi beban dalam gram">
-            <div><dt>Base</dt><dd id="key-base"></dd></div>
-            <div><dt>Worn</dt><dd id="key-worn"></dd></div>
-            <div><dt>Cons</dt><dd id="key-consumable"></dd></div>
+            <div><dt>Dasar</dt><dd id="key-base"></dd></div>
+            <div><dt>Dipakai</dt><dd id="key-worn"></dd></div>
+            <div><dt>Bekal</dt><dd id="key-consumable"></dd></div>
           </dl>
           
           <details id="pk-more">
-            <summary><span>Total pack &nbsp;<strong id="stat-total-weight">0 g</strong></span><span>Rincian</span></summary>
+            <summary><span>Berat tas &nbsp;<strong id="stat-total-weight">0 g</strong></span><span>Rincian</span></summary>
             <div class="space-y-3 text-xs">
               <div class="pk-row items-center"><p id="pk-level"></p><span id="pk-personal"></span></div>
               <dl class="pk-cols font-mono">
-            <div><dt>BASE</dt><dd id="legend-base">0 g</dd></div>
-            <div><dt>WORN</dt><dd id="legend-worn">0 g</dd></div>
-            <div><dt>CONSUMABLE</dt><dd id="legend-consumable">0 g</dd></div>
-            <div><dt>SKIN-OUT</dt><dd id="stat-skin">0 g</dd></div>
+            <div><dt>DASAR</dt><dd id="legend-base">0 g</dd></div>
+            <div><dt>DIPAKAI</dt><dd id="legend-worn">0 g</dd></div>
+            <div><dt>HABIS PAKAI</dt><dd id="legend-consumable">0 g</dd></div>
+            <div><dt>TOTAL DIBAWA</dt><dd id="stat-skin">0 g</dd></div>
           </dl>
           
               <div class="pk-row items-center">
-            <label for="target-input" class="font-mono text-[10px] text-slateMist">TARGET BASE (<span id="target-unit">kg</span>)</label>
+            <label for="target-input" class="font-mono text-[10px] text-slateMist">TARGET BERAT DASAR (<span id="target-unit">kg</span>)</label>
             <input id="target-input" aria-describedby="target-error" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5" onchange="setTarget(this.value)" class="w-24 px-2 rounded-lg border bg-transparent text-right font-mono">
           </div>
           <p id="target-error" role="alert" class="text-ember text-xs"></p>
-          <progress id="target-bar" max="100" value="0" aria-label="Base dibanding target"></progress>
+          <progress id="target-bar" max="100" value="0" aria-label="Berat dasar dibanding target"></progress>
           <p id="target-status"></p>
           
-              <div class="pk-seg" role="group" aria-label="Mode Pack">
+              <div class="pk-seg" role="group" aria-label="Tampilan isi tas">
           <button type="button" data-mode-pack="plan" aria-pressed="true">Rencana</button>
-          <button type="button" data-mode-pack="check" aria-pressed="false">Checklist</button>
+          <button type="button" data-mode-pack="check" aria-pressed="false">Daftar periksa</button>
         </div>
 
         
               <div class="pk-plan">
-            <div class="pk-row items-center"><p class="font-mono text-[10px] text-slateMist">3 TERBERAT (BASE)</p><button type="button" id="pk-cut">Pangkas beban ›</button></div>
+            <div class="pk-row items-center"><p class="font-mono text-[10px] text-slateMist">3 BARANG TERBERAT</p><button type="button" id="pk-cut">Pangkas beban ›</button></div>
             <ol id="top-heavy"></ol>
           </div>
         <div class="pk-plan">
-          <h3 class="font-display font-bold text-sm mb-2">Base per kategori</h3>
+          <h3 class="font-display font-bold text-sm mb-2">Berat dasar per kategori</h3>
           <div id="donut"></div>
         </div>
 
@@ -129,7 +131,7 @@
           <p id="preview-note" class="text-xs hidden"></p>
         </div>
         <div class="pk-row items-center pack-heading"><h3>Isi tas</h3>
-          <div id="pk-ready" hidden><button type="button" onclick="shareActiveTrip()" aria-label="Bagikan manifest" title="Bagikan manifest"><strong>PACK READY</strong><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M8 6l4-4 4 4M12 2v13M7 10H4v11h16V10h-3"/></svg></button></div>
+          <div id="pk-ready" hidden><button type="button" onclick="shareActiveTrip()" aria-label="Bagikan perjalanan" title="Bagikan perjalanan"><strong>SIAP BERANGKAT</strong><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M8 6l4-4 4 4M12 2v13M7 10H4v11h16V10h-3"/></svg></button></div>
           <span id="pack-progress-text" aria-live="polite"></span></div>
         <div class="progress-rail"><div id="pack-progress"></div></div>
         <button id="clear-filter" type="button" hidden onclick="catFilter=null;render()"></button>
@@ -139,7 +141,7 @@
       
         <div id="pack-actions">
           <button type="button" id="pk-studio" onclick="shareActiveTrip('quick')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9l-8 8H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM13 21v-6a2 2 0 0 1 2-2h6"/></svg> Buat stiker</button>
-          <button aria-label="Tambah dari Locker" onclick="switchTab('locker')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button aria-label="Tambah dari Loker" onclick="switchTab('locker')"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </section>
 
@@ -147,22 +149,22 @@
       <section id="view-locker" class="hidden space-y-4">
         <div class="flex items-end justify-between">
           <div>
-            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Database Pribadi</p>
-            <h2 class="font-display font-bold text-xl">Locker</h2>
+            <p class="font-mono text-[11px] text-slateMist uppercase tracking-wider">Barang pribadi</p>
+            <h2 class="font-display font-bold text-xl">Loker</h2>
           </div>
           <div class="flex gap-2">
             <button onclick="simulateQrScan()" class="border border-[#D5DDD8] dark:border-white/15 font-mono text-[11px] px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5" title="Simulasi Pindai QR KIPPU">
               Pindai QR
             </button>
             <button onclick="openGearModal()" class="bg-basalt dark:bg-paper text-paper dark:text-basalt font-medium text-xs px-3 py-2 rounded-lg active:scale-95 transition">
-              + Gear
+              + Barang
             </button>
           </div>
         </div>
 
         <p id="locker-active-trip" class="lk-pill" hidden></p>
 
-        <input id="locker-search" type="search" placeholder="Cari gear, merek, atau kategori" aria-label="Cari gear" oninput="renderLocker()" class="w-full px-3 rounded-lg border bg-transparent text-sm" />
+        <input id="locker-search" type="search" placeholder="Cari barang, merek, atau kategori" aria-label="Cari barang" oninput="renderLocker()" class="w-full px-3 rounded-lg border bg-transparent text-sm" />
 
         <!-- Kompatibilitas internal (Cetak Label Tag di v3.js); filter sebenarnya lewat chip di bawah -->
         <select id="locker-filter" aria-hidden="true" tabindex="-1" onchange="renderLocker()" class="hidden"></select>
@@ -185,40 +187,40 @@
         <div class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl divide-y divide-[#D5DDD8] dark:divide-white/10">
           <div class="p-4 flex items-center justify-between">
             <div>
-              <p class="font-medium text-sm">Satuan Berat</p>
-              <p class="text-xs text-slateMist">Metric (g / kg) atau Imperial (oz / lb)</p>
+              <p class="font-medium text-sm">Satuan berat</p>
+              <p class="text-xs text-slateMist">Metrik atau imperial</p>
             </div>
             <button id="unit-toggle" onclick="toggleUnit()" class="font-mono text-xs bg-paper dark:bg-darkBg border border-[#D5DDD8] dark:border-white/15 px-3 py-1.5 rounded-lg">
               g / kg
             </button>
           </div>
           <section id="bk-panel">
-            <div class="bk-title"><strong>Backup Data</strong><small>JSON</small></div>
+            <div class="bk-title"><strong>Cadangan data</strong><small>JSON</small></div>
             <p id="bk-summary" aria-live="polite"></p>
             <label><input type="checkbox" id="bk-studio" checked><span>Desain stiker dan posisi pin</span></label>
-            <label><input type="checkbox" id="v3-photos"><span>Foto gear</span></label>
+            <label><input type="checkbox" id="v3-photos"><span>Foto barang</span></label>
             <p id="bk-note">Foto editor dan lokasi stiker tidak ikut dicadangkan.</p>
             <div class="bk-actions">
               <button id="bk-export" onclick="exportData()">Ekspor JSON</button>
               <button id="bk-import" onclick="document.getElementById('import-file').click()">Impor JSON</button>
             </div>
             <input id="import-file" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
-            <button id="bk-pick" onclick="exportTrips()">Ekspor trip pilihan</button>
+            <button id="bk-pick" onclick="exportTrips()">Ekspor perjalanan pilihan</button>
             <button id="bk-local" onclick="restoreBackup()">Pulihkan cadangan</button>
           </section>
           <div class="p-4 flex items-center justify-between">
             <div>
-              <p class="font-medium text-sm text-ember">Reset Data Contoh</p>
+              <p class="font-medium text-sm text-ember">Gunakan data contoh</p>
               <p class="text-xs text-slateMist">Ganti koleksi dengan contoh. Cadangan lokal dibuat dahulu.</p>
             </div>
-            <button id="bk-reset" onclick="if(confirm(state.lang==='en'?'Replace trips, gear and designs with sample data?':'Ganti trip, gear dan desain dengan data contoh?'))resetDemoData()" class="font-mono text-xs text-ember border border-ember/40 px-3 py-1.5 rounded-lg">
+            <button id="bk-reset" onclick="if(confirm(state.lang==='en'?'Replace trips, gear and designs with sample data?':'Ganti perjalanan, barang dan desain dengan data contoh?'))resetDemoData()" class="font-mono text-xs text-ember border border-ember/40 px-3 py-1.5 rounded-lg">
               Reset
             </button>
           </div>
         </div>
 
 
-        <details id="profile-extra"><summary>Bahasa, rekomendasi &amp; Wrapped</summary></details>
+        <details id="profile-extra"><summary>Bahasa dan rekomendasi</summary></details>
         <div id="cloud-card" class="bg-white dark:bg-darkCard border border-[#D5DDD8] dark:border-white/10 rounded-xl p-4 space-y-2 text-sm"><p class="font-medium">Akun</p><p class="text-xs">Mode tamu. Data hanya di perangkat ini.</p></div><small id="build-version" class="font-mono text-slateMist"></small>
 
         <!-- Brand Signature Footer (#06 Single Notch Wordmark) -->
@@ -239,11 +241,11 @@
         </button>
         <button data-tab="pack" onclick="switchTab('pack')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 20V10a8 8 0 0116 0v10a1 1 0 01-1 1H5a1 1 0 01-1-1zM8 21v-8h8v8M10 7h4"/></svg>
-          <span class="font-mono text-[10px]">Pack</span>
+          <span class="font-mono text-[10px]">Isi Tas</span>
         </button>
         <button data-tab="locker" onclick="switchTab('locker')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 4h18v4H3zM4 8v13h16V8m-11 4h6"/></svg>
-          <span class="font-mono text-[10px]">Locker</span>
+          <span class="font-mono text-[10px]">Loker</span>
         </button>
         <button data-tab="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slateMist">
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 6 0 0116 0"/></svg>
@@ -263,7 +265,7 @@
         <div class="overflow-y-auto"><div id="ticket-capture" class="p-4 bg-paper dark:bg-darkBg"></div></div>
         <div class="grid grid-cols-3 gap-2 p-3 border-t border-[#D5DDD8] dark:border-white/10 font-medium text-xs">
           <button id="btn-png" onclick="downloadTicket()" class="bg-ember text-white py-3 rounded-lg">Unduh PNG</button>
-          <button onclick="copyTicketText()" class="border border-[#D5DDD8] dark:border-white/15 py-3 rounded-lg">Salin Teks</button>
+          <button onclick="copyTicketText()" class="border border-[#D5DDD8] dark:border-white/15 py-3 rounded-lg">Salin teks</button>
           <button onclick="closeModals()" class="border border-[#D5DDD8] dark:border-white/15 py-3 rounded-lg">Tutup</button>
         </div>
       </div>
@@ -274,13 +276,13 @@
       <div id="gear-sheet" class="gs-sheet w-full max-w-md bg-white dark:bg-darkCard rounded-t-3xl p-5 pt-2 space-y-4 max-h-[92vh] overflow-y-auto">
         <div id="gear-sheet-handle" class="gs-handle" aria-hidden="true"><span></span></div>
         <div class="flex items-center justify-between">
-          <h3 id="gear-modal-title" class="font-display font-bold text-lg">Tambah Gear ke Locker</h3>
+          <h3 id="gear-modal-title" class="font-display font-bold text-lg">Tambah barang</h3>
           <button aria-label="Tutup" onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
         </div>
         <form onsubmit="saveGear(event)" class="space-y-3">
           <input type="hidden" id="gear-edit-id" />
           <div>
-            <label for="gear-name" class="font-mono text-[10px] uppercase text-slateMist">Nama Barang</label>
+            <label for="gear-name" class="font-mono text-[10px] uppercase text-slateMist">Nama barang</label>
             <input id="gear-name" required placeholder="Mis. Rain Jacket" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -289,11 +291,11 @@
               <input inputmode="decimal" id="gear-weight" type="number" min="1" required placeholder="240" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent font-mono text-sm" />
             </div>
             <div>
-              <label for="gear-type" class="font-mono text-[10px] uppercase text-slateMist">Tipe Beban</label>
+              <label for="gear-type" class="font-mono text-[10px] uppercase text-slateMist">Jenis beban</label>
               <select id="gear-type" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-white dark:bg-darkCard text-sm">
-                <option value="base">Base Weight</option>
-                <option value="worn">Worn Weight</option>
-                <option value="consumable">Consumable</option>
+                <option value="base">Berat dasar</option>
+                <option value="worn">Dipakai</option>
+                <option value="consumable">Habis pakai</option>
               </select>
             </div>
           </div>
@@ -311,7 +313,7 @@
             </select>
           </div>
           <div>
-            <label for="gear-brand" class="font-mono text-[10px] uppercase text-slateMist">Merek / Catatan <span class="normal-case text-[9px]">(opsional)</span></label>
+            <label for="gear-brand" class="font-mono text-[10px] uppercase text-slateMist">Merek atau catatan <span class="normal-case text-[9px]">(opsional)</span></label>
             <input id="gear-brand" maxlength="80" placeholder="Mis. Decathlon Forclaz" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <div>
@@ -326,10 +328,10 @@
           </details>
           <label id="gear-add-trip-row" class="gs-check" hidden>
             <input type="checkbox" id="gear-add-trip" checked />
-            <span id="gear-add-trip-label">Sekaligus tambahkan ke trip aktif</span>
+            <span id="gear-add-trip-label">Tambahkan ke perjalanan aktif</span>
           </label>
-          <button id="gear-submit" type="submit" class="w-full bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Simpan ke Locker</button>
-          <button id="gear-delete-btn" type="button" onclick="deleteGear(document.getElementById('gear-edit-id').value); closeModals()" class="kp-danger w-full border font-medium text-sm py-2.5 rounded-lg" hidden>Hapus Gear</button>
+          <button id="gear-submit" type="submit" class="w-full bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Simpan ke Loker</button>
+          <button id="gear-delete-btn" type="button" onclick="deleteGear(document.getElementById('gear-edit-id').value); closeModals()" class="kp-danger w-full border font-medium text-sm py-2.5 rounded-lg" hidden>Hapus barang</button>
         </form>
       </div>
     </div>
@@ -338,7 +340,7 @@
     <div id="modal-trip" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="trip-modal-title" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
       <div class="w-full max-w-md bg-white dark:bg-darkCard rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 id="trip-modal-title" class="font-display font-bold text-lg">Buat Trip Baru</h3>
+          <h3 id="trip-modal-title" class="font-display font-bold text-lg">Buat perjalanan</h3>
           <button aria-label="Tutup" onclick="closeModals()" class="text-slateMist text-lg leading-none">&times;</button>
         </div>
         <form onsubmit="saveTrip(event)" class="space-y-3">
@@ -347,11 +349,11 @@
             <input id="trip-name" required placeholder="Mis. Gunung Arjuno 2D1N" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <div>
-            <label for="trip-meta" class="font-mono text-[10px] uppercase text-slateMist">Durasi / Catatan</label>
-            <input id="trip-meta" placeholder="Mis. Tropical • Musim Hujan" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
+            <label for="trip-meta" class="font-mono text-[10px] uppercase text-slateMist">Durasi atau catatan</label>
+            <input id="trip-meta" placeholder="Mis. 2 hari, musim hujan" class="w-full mt-1 px-3 py-2 rounded-lg border border-[#D5DDD8] dark:border-white/15 bg-transparent text-sm" />
           </div>
           <input type="hidden" id="trip-edit-id" />
-          <button id="trip-submit" type="submit" class="w-full min-h-[44px] bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Buat Trip</button>
+          <button id="trip-submit" type="submit" class="w-full min-h-[44px] bg-ember text-white font-medium text-sm py-2.5 rounded-lg">Buat perjalanan</button>
         </form>
       </div>
     </div>
@@ -397,10 +399,12 @@
   <script src="trip-picker.js"></script>
   <script src="studio-output.js"></script>
   <script src="studio-stats.js"></script>
+  <script src="studio-paper.js"></script>
   <script src="studio-render.js"></script>
   <script src="studio.js"></script>
   <script src="story.js"></script>
   <script src="access.js"></script>
+  <script src="departure.js"></script>
   <script>
     if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(console.warn);
     if (location.protocol === 'file:') showToast('Untuk mode offline, buka lewat localhost atau HTTPS.');

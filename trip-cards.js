@@ -8,8 +8,9 @@ const TRIP_TEMPLATES = [
 function renderTrips() {
   const list = document.getElementById('trips-list');
   const en=state.lang==='en', T=(a,b)=>en?b:a;
+  const byId=new Map(state.gear.map(g=>[g.id,g]));
   const cards = [...state.trips].sort((a,b)=>Number(b.id===state.activeTripId)-Number(a.id===state.activeTripId)).map(t => {
-    const s=getTripStats(t), active=t===activeTrip();
+    const s=stats(tripLines(t,false,byId)), active=t===activeTrip();
     const meta=t.days? t.days+T(' hari',' day'+(t.days>1?'s':'')):t.meta;
     const duration=meta?esc(meta)+' · ':'';
     const isSim=simulating(t);
@@ -17,10 +18,10 @@ function renderTrips() {
     const menu=`<details class="tk-menu">
               <summary aria-haspopup="dialog" aria-label="Menu ${esc(t.name)}">⋯</summary>
               <div class="bg-white">
-                ${item('edit', 'Edit')}${item('done', t.doneAt ? 'Batal selesai' : 'Tandai selesai')}${item('label', 'Cetak Label Tag')}${item('transfer', state.lang==='en'?'Export trip':'Ekspor trip')}${item('copy', 'Duplikat')}${item('delete', 'Hapus', 'kp-danger')}
+                ${item('edit', T('Ubah perjalanan','Edit trip'))}${item('done', t.doneAt ? T('Batal selesai','Reopen trip') : T('Tandai selesai','Mark completed'))}${item('label', T('Cetak perjalanan','Print trip'))}${item('transfer', state.lang==='en'?'Export trip':'Ekspor perjalanan')}${item('copy', 'Duplikat')}${item('delete', 'Hapus', 'kp-danger')}
               </div>
             </details>`;
-    const name=esc(t.name), sub=`${duration}${formatWeight(s.base)} base`;
+    const name=esc(t.name), sub=`${duration}${T('Dasar','Base')} ${formatWeight(s.base)}`;
     const sim=isSim?`<span class="sim-mark">${T('SIMULASI','SIMULATION')}</span>`:'';
     if(!active)return `<article class="tk bg-white tk-next" data-id="${t.id}" aria-label="${name}">
       <button class="trip-next" data-act="activate">
@@ -28,13 +29,13 @@ function renderTrips() {
         <span>${name}<small>${sub}${t.doneAt?T(' · ✓ Selesai',' · ✓ Done'):''}</small>${sim}</span>›
       </button>${menu}</article>`;
     const {done,total,full,ready,over}=packingState(t), stamp=stampText(t,ready);
-    const progress=total?`${done} ${T('dari','of')} ${total} ${ready?T('siap','ready'):T('di tas','packed')}`:T('Belum ada barang aktif','No active items');
-    const action=full?T('Periksa isi tas','Review pack'):done?T('Lanjutkan packing','Continue packing'):T('Mulai packing','Start packing');
+    const progress=full&&!isSim?T('Semua barang sudah masuk.','Everything is packed.'):total?`${done} ${T('dari','of')} ${total} ${ready?T('siap','ready'):T('di tas','packed')}`:T('Belum ada barang aktif','No active items');
+    const action=!t.items.length?T('Pilih barang dari Loker','Choose from Locker'):full?T('Periksa isi tas','Review pack'):done?T('Lanjutkan berkemas','Continue packing'):T('Mulai berkemas','Start packing');
     return `<article class="tk bg-white tk-on" data-id="${t.id}" aria-label="${name}">
       <div class="rail-band">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M5 6h14M5 12h14M12 6v6M8 18l-3 4m11-4 3 4M7 21h10M8 15h.5M16 15h-.5"/></svg>
-        <b>${T('Trip aktif','Active trip')}</b>
-        <i class="rail-bars" aria-hidden="true"></i><span>${esc(t.code)}</span>
+        <b>${T('Perjalanan aktif','Active trip')}</b>
+        <span>${esc(t.code)}</span>
       </div>
       <div class="summit" aria-hidden="true"><span lang="ja">切符</span></div>
       <div class="trip-body">
@@ -51,9 +52,9 @@ function renderTrips() {
       </div>
     </article>`;
   }).join('');
-  list.innerHTML = (cards || `<p>${T('Belum ada perjalanan. Ketuk + untuk membuat trip.','No trips yet. Tap + to start.')}</p>`) + `
+  list.innerHTML = (cards || `<p>${T('Belum ada perjalanan. Ketuk + untuk memulai.','No trips yet. Tap + to start.')}</p>`) + `
     <details class="tk-templates" ${cards?'':'open'}>
-      <summary>${T('Buat dari template','Start from template')}</summary>
+      <summary>${T('Mulai dari contoh','Start from template')}</summary>
       <div>${TRIP_TEMPLATES.map((x, i) => `<button type="button" data-template="${i}">${x.label}</button>`).join('')}</div>
     </details>`;
 }
@@ -72,7 +73,7 @@ function createFromTemplate(index) {
   render();
   const node=document.querySelector('#trips-list .tk-on');
   Promise.resolve(saved).then(ok=>{if(ok&&node?.isConnected)issueTicket(node)});
-  showToast(`Trip dibuat dengan ${trip.items.length} gear dari Locker.`, () => {
+  showToast(`${trip.items.length} barang dari Loker ditambahkan.`, () => {
     state.trips = state.trips.filter(t => t !== trip);
     state.activeTripId = previous;
   });
@@ -89,8 +90,8 @@ document.getElementById('trips-list').addEventListener('click', e => {
     transfer: () => exportTrips(id),
     copy: () => duplicateTrip(id),
     delete: () => deleteTrip(id),
-    label: () => KippuV3.label(trip.name, tripLines(trip, true)),
-    open: () => switchTab('pack'),
+    label: () => KippuPrint.open(trip),
+    open: () => switchTab(trip.items.length?'pack':'locker'),
     activate: () => { if (!KippuStatus.allow()) return; navigator.vibrate?.(10); setActiveTrip(id); switchTab('pack'); },
     done: () => {
       if (!KippuStatus.allow()) return;

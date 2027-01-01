@@ -1,0 +1,129 @@
+/* Lembar perjalanan dan pratinjau */
+#travel-print{display:none}
+.print-dialog{margin:auto;max-width:min(100vw,680px);width:100%;padding:0;background:var(--canvas);color:var(--ink);border:none;border-radius:18px;max-height:94dvh;box-shadow:0 12px 56px #10191330}
+.print-dialog[open]{display:flex;flex-direction:column}
+.print-dialog::backdrop{background:#09171080}
+html:has(.print-dialog[open]){overflow:hidden}
+.print-heading,.print-actions{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;gap:8px}
+.print-heading h2{font:700 19px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.04em}
+.print-dialog button{min-width:44px;min-height:44px;font:600 14px Inter,sans-serif;cursor:pointer}
+.print-heading button{font:400 26px Inter,sans-serif}
+.print-pane{overflow:auto;overscroll-behavior:contain;padding:16px;background:#fff;color-scheme:light}
+.print-actions{padding:12px 14px max(12px,env(safe-area-inset-bottom))}
+.print-actions button{padding:0 12px;border-radius:10px}
+#print-now{background:var(--pine);color:var(--action-ink);flex:1}
+.journey{color:#1e2321;font:400 14px/1.4 Inter,sans-serif;overflow-wrap:anywhere}
+.journey .pass{border:1.5px solid #2f483e;border-radius:10px;break-inside:avoid}
+.journey .pass-top,.pass-name,.pass-status,.pass-weights,.pass-limit{padding:12px 16px}
+.pass-top,.pass-status,.pass-count,.pass-limit,.pass-tail{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.pass-top{border-bottom:1px solid #acb6ae}
+.pass-top img{width:104px;height:auto;filter:none}
+.pass-top span,.pass-status,.pass-count b,.pass-tail,.journey th{font:600 12px/1.45 'IBM Plex Mono',monospace;letter-spacing:.055em;text-transform:uppercase}
+.pass-top span{text-align:right}
+.pass-top b{display:block;font-size:16px}
+.journey h2,.journey h3{font:700 25px/1.24 'Plus Jakarta Sans',sans-serif;letter-spacing:-.035em;color:#1e2321}
+.journey h3{font-size:19px}
+.pass-name p{margin-top:5px;color:#34483c}
+.pass-status{padding-top:2px;color:#2f483e}
+.pass-status b{letter-spacing:.02em}
+.pass-weights{border-top:1px dashed #687b71;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative}
+.pass-weights:before,.pass-weights:after{content:'';position:absolute;top:-9px;width:9px;height:18px;border:1px solid #2f483e;background:#fff}
+.pass-weights:before{left:-2px;border-radius:0 10px 10px 0;border-left:0}
+.pass-weights:after{right:-2px;border-radius:10px 0 0 10px;border-right:0}
+.pass-weights dt,.pass-limit{font-size:12px}
+.pass-weights dd,.journey td:nth-child(n+3){font:600 15px/1.5 'IBM Plex Mono',monospace}
+.pass-limit{padding-top:0}
+.pass-sim{padding:8px 0;font-size:13px;font-weight:600}
+.pass-count{margin:22px 0 12px;break-after:avoid}
+.journey table{width:100%;border-collapse:collapse;table-layout:fixed}
+.journey col:first-child{width:26px}
+.journey col:nth-child(3){width:42px}
+.journey col:last-child{width:27%}
+.journey th{text-align:left;border-block:1px solid #2f483e;padding-block:7px}
+.journey th:nth-child(n+2),.journey td:nth-child(n+3){text-align:right}
+.journey tr{break-inside:avoid}
+.journey td{padding:9px 0;border-bottom:1px solid #c6cfc8;vertical-align:middle}
+.journey td small{font:400 12px Inter,sans-serif;color:#44554c;padding-left:12px}
+.pass-box{display:block;height:15px;width:15px;border:1.3px solid #34483c;border-radius:3px}
+.pass-box.ticked:after{content:'';display:block;width:6px;height:10px;border-bottom:2px solid;border-right:2px solid;transform:translate(4px,0) rotate(42deg)}
+.pass-tail{padding:18px 0 32px;border-bottom:1px solid #87928c;break-inside:avoid}
+@media screen and (max-width:550px){
+ .print-dialog{border-radius:0;max-height:100dvh;height:100dvh}
+ .print-pane{flex:1;padding:12px}
+ .journey .pass-top,.pass-name,.pass-status,.pass-weights,.pass-limit{padding-inline:13px}
+ .pass-weights{grid-template-columns:1fr 1fr;gap:7px 10px}
+ .journey td small{display:block;padding:3px 0 0}
+ .journey td:nth-child(n+3){font-size:13px}
+ .pass-status,.journey th{font-size:11px}
+ .print-actions button{font-size:13px;padding-inline:6px}
+}
+@media print{
+ @page{size:A4;margin:8mm}
+ @page perjalanan{size:A4;margin:12mm}
+ body>#travel-print{page:perjalanan;padding-inline:1mm!important;background:#fff!important}
+ body>#v3-print{background:#fff!important}
+ html:has(.print-dialog[open]),html,body{height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important;color-scheme:light}
+ body>#travel-print:not(:empty){display:block!important}
+ body>.print-dialog[open],.print-dialog::backdrop{display:none!important}
+ #travel-print,#travel-print *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .journey{font-size:10.5pt}
+ .journey h2{font-size:22pt}
+ .journey .pass-top,.pass-name,.pass-status,.pass-weights,.pass-limit{padding-inline:6mm}
+ .journey .pass-top{padding-block:4mm}
+ .pass-top img{width:36mm}
+ .pass-weights dd{font-size:14pt}
+ .journey thead{display:table-header-group}
+ .journey td{padding-block:2.4mm}
+ .journey table{break-before:avoid}
+ .journey col:first-child{width:8mm}
+ .pass-tail{padding-bottom:14mm}
+}
+/* Light by Design · satu tanda sobek hanya di tiket utama. */
+#trips-list .tk-on{box-shadow:0 2px 6px #1e232108}
+.rail-band span{margin-left:auto}
+#pk-code:before,#pk-summary:before,#pk-summary:after,.rail-line:before,.rail-line:after{display:none}
+#app #view-pack>#pk-summary{border-bottom:1px solid var(--line)}
+#app .rail-line{margin-inline:1px;height:3px;background:var(--line)}
+#app .rail-line i:after{height:9px;width:9px;right:-4px}
+#app .seal,#app #pk-ready strong{transform:none;border:0;box-shadow:none;background:var(--sage);color:var(--ink);letter-spacing:.025em;padding:5px 8px;font:600 11px/1.35 'IBM Plex Mono',monospace}
+#app .trip-data>span:first-child{font:400 13px/1.5 Inter,sans-serif}
+#app .trip-open{font-weight:600}
+#app .tk-on .summit span{transform:none;font-size:14px;border-color:#973c1b91}
+#app #trips-list .tk-next{box-shadow:none}
+#app #view-pack .pk-head{gap:2px}
+#app .pk-head>button{width:44px;height:44px;flex:none}
+#app #view-pack .pk-trip select{text-align:left;text-align-last:left;font:700 16px 'Plus Jakarta Sans',sans-serif}
+#app #view-pack #stat-base-weight{letter-spacing:-.055em}
+#app #pk-ready button{gap:4px}
+#app #pack-progress-text{font:600 12px/1.4 'IBM Plex Mono',monospace}
+#app #view-pack .pack-heading{gap:6px}
+#app #view-pack .pack-heading h3{font-size:20px;white-space:nowrap}
+.start-packing{display:block;margin:10px auto 0;padding:0 14px;min-height:44px;color:var(--action-ink);background:var(--pine);border-radius:10px;font:600 14px Inter,sans-serif}
+#app #locker-active-trip{font-weight:500;font-size:13px;padding-block:2px 5px;color:var(--ink2);overflow-wrap:anywhere}
+#app #locker-list{background:var(--card);border:1px solid var(--line);border-radius:13px;padding-inline:10px}
+#app #locker-list .lk-row{background:transparent!important;box-shadow:none;border:0;border-radius:0;margin:0;padding:11px 0;column-gap:10px}
+#app #locker-list .lk-row+.lk-row{border-top:1px solid var(--line)}
+#app #locker-list .lk-row .lk-data p+p{text-transform:none;letter-spacing:0;line-height:1.4;color:var(--muted)!important}
+#app #locker-list .lk-row .lk-data p:first-child{font-size:14px;letter-spacing:-.012em}
+#app #locker-list .lk-row button[aria-pressed]{font-size:12px}
+#app #locker-list .lk-row .v3p{background:var(--canvas);border:0;border-radius:10px;color:var(--ink2)}
+#app .lk-chip{white-space:nowrap}
+#app #view-profile .bk-actions button,#app #view-profile #bk-panel>button{font:600 13px Inter,sans-serif}
+#app #view-profile #cloud-card button{text-align:left;padding-inline:8px}
+#app #view-profile #cloud-card p,#app #view-profile #bk-panel strong{font:700 16px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+#app #locker-chips{gap:3px}
+#app #locker-chips button{padding-inline:6px}
+@media(max-width:355px){
+ #app #locker-list{padding-inline:5px}
+ #app #locker-list .lk-row{gap:5px}
+ #app #locker-chips button{padding-inline:4px}
+ #app #locker-sort{padding-inline:4px}
+ #app #view-pack .pack-heading h3{font-size:17px}
+ #app #pk-ready strong{font-size:10px;padding-inline:5px}
+ #app #pack-progress-text{font-size:11px}
+ #app #view-pack .pk-trip select{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app .lk-row button[aria-pressed],#app .ck-one label input{transition:background-color 150ms ease,border-color 150ms ease}
+ #app .ck-one:has(input:checked) .ck-name{color:var(--muted)}
+}

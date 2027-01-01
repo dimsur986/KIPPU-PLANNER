@@ -70,11 +70,10 @@
   const find = id => activeTrip()?.items.find(i => i.id === id);
   const save = () => { appStore.persist(); render(); };
 
-  window.packControls = (trip, id) => {
-    const item = trip.items.find(i => i.id === id);
+  window.packControls = (trip, id, item=trip.items.find(i => i.id === id)) => {
     return `<div class="flex flex-wrap gap-2">
       <button type="button" data-status="${id}" onclick="cycleStatus('${id}')" class="${css} font-semibold">${STATUS[level(item)]}</button>
-      <select onchange="setZone('${id}', this.value)" aria-label="Zona packing" class="${css}"><option value="">Zona: belum diatur</option>${Object.entries(ZONES)
+      <select onchange="setZone('${id}', this.value)" aria-label="Posisi barang" class="${css}"><option value="">Zona: belum diatur</option>${Object.entries(ZONES)
         .map(([v, t]) => `<option value="${v}" ${item.zone === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   };
   window.zoneSummary = trip => {

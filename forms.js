@@ -19,7 +19,7 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
         area.remove();
         if (!ok) return showToast('Gagal menyalin teks.');
       }
-      showToast('Ringkasan trip disalin!');
+      showToast('Tersalin.');
     }
 
     function openGearModal(id) { if (!KippuStatus.allow()) return;
@@ -27,8 +27,8 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       const cat = document.getElementById('gear-cat');
       document.querySelector('#modal-gear form').reset();
       document.getElementById('gear-edit-id').value = g ? g.id : '';
-      document.getElementById('gear-modal-title').textContent = g ? 'Edit Gear' : 'Tambah Gear ke Locker';
-      document.getElementById('gear-submit').textContent = g ? 'Simpan Perubahan' : 'Simpan ke Locker';
+      document.getElementById('gear-modal-title').textContent = g ? words('Ubah barang','Edit item') : words('Tambah barang','Add item');
+      document.getElementById('gear-submit').textContent = g ? words('Simpan perubahan','Save changes') : words('Simpan ke Loker','Save to Locker');
       if (g) {
         if (![...cat.options].some(o => o.value === g.category)) cat.add(new Option(g.category));
         document.getElementById('gear-name').value = g.name;
@@ -39,13 +39,14 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
         cat.value = g.category;
       }
       document.getElementById('gear-details').open=!!g;
-      cat.onchange=()=>document.getElementById('gear-category-name').textContent=cat.value;
+      for(const opt of cat.options){const value=opt.value;opt.value=value;opt.textContent=categoryName(value)}
+      cat.onchange=()=>document.getElementById('gear-category-name').textContent=categoryName(cat.value);
       cat.onchange();
       // Checkbox "sekaligus tambahkan ke trip aktif": hanya relevan saat menambah gear baru
       const trip = activeTrip(), addRow = document.getElementById('gear-add-trip-row'), addBox = document.getElementById('gear-add-trip');
       addRow.hidden = !!g || !trip;
       if (!g && trip) {
-        document.getElementById('gear-add-trip-label').textContent = `Sekaligus tambahkan ke trip aktif (${trip.name})`;
+        document.getElementById('gear-add-trip-label').textContent = `${words('Tambahkan ke','Add to')} ${trip.name}`;
         addBox.checked = true;
       }
       // Tombol Hapus Gear: hanya muncul saat mengedit gear yang sudah ada
@@ -56,8 +57,8 @@ function simulateQrScan() { showToast('Pemindai belum siap. Muat ulang aplikasi.
       const t = state.trips.find(x => x.id === id), $ = i => document.getElementById(i);
       document.querySelector('#modal-trip form').reset();
       $('trip-edit-id').value = t ? t.id : '';
-      $('trip-modal-title').textContent = t ? 'Edit Trip' : 'Buat Trip Baru';
-      $('trip-submit').textContent = t ? 'Simpan Perubahan' : 'Buat Trip';
+      $('trip-modal-title').textContent = t ? words('Ubah perjalanan','Edit trip') : words('Buat perjalanan','New trip');
+      $('trip-submit').textContent = t ? words('Simpan perubahan','Save changes') : words('Buat perjalanan','Create trip');
       if (t) { $('trip-name').value = t.name; $('trip-meta').value = t.meta; }
       $('trip-mountain').value = t?.mountain || '';
       KippuV3.hint();

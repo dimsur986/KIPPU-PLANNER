@@ -54,14 +54,14 @@
         if(app.failed())throw Error('perubahan terakhir belum tersimpan');
         const {record,studio,stamp}=await KippuStore.bundle(include);
         const source=app.normalize(app.validate(record.state));
-        if(!source.trips.length)throw Error('Buat trip dahulu.');
+        if(!source.trips.length)throw Error('Buat perjalanan dahulu.');
         if(tripId)source.activeTripId=tripId;
         const answer=await KippuPicker.pick({source,designs:studio.designs,exporting:true,photos});
         if(!answer||!KippuStatus.allow())return;
         await app.idle();
         const current=await KippuStore.bundle(include);
         if(current.record.rev!==record.rev||current.stamp!==stamp)
-          throw Error('data atau desain berubah. Pilih ulang trip.');
+          throw Error('data atau desain berubah. Pilih ulang perjalanan.');
         const file=KippuTransfer.pack(source,studio.designs,answer.ids,photos);
         const blob=new Blob([JSON.stringify(file)],{type:'application/json'});
         if(blob.size>MAX_BACKUP)throw Error('ukuran melebihi 32 MB. Kurangi pilihan atau foto.');
@@ -108,7 +108,7 @@
           const studioOps={restore:result.restore,expected:{rev:record.rev,stamp}};
           const ok=await app.commit(()=>({state:result.state,group:record.group||[]}),
             {studioOps,label:only?'sebelum_desain':'sebelum_tambah'});
-          if(ok)app.toast(only?'Desain stiker dipulihkan.':result.count+' trip ditambahkan · '+result.restore.length+' desain');
+          if(ok)app.toast(only?'Desain stiker dipulihkan.':result.count+' perjalanan ditambahkan · '+result.restore.length+' desain');
           return;
         }
         if(partial||!['same','copy'].includes(answer.mode))throw Error('Pilihan impor tidak valid.');

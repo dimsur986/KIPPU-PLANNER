@@ -1,6 +1,6 @@
 ((root)=>{
   const T=(id,en)=>state.lang==='en'?en:id;
-  const name=d=>({pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine'),minimal:'Minimal Stats',split:'Weight Split',receipt:'Trail Receipt',stamp:'Mountain Stamp',compare:'Before & After'})[d.preset];
+  const name=d=>({ticket:'Ticket',weight:'Weight',notes:'Field Notes',pin:'Pin Label',exif:'Viewfinder EXIF',mag:T('Majalah','Magazine'),minimal:'Minimal Stats',split:'Weight Split',receipt:'Trail Receipt',stamp:'Mountain Stamp',compare:'Before & After'})[d.preset];
   function init(d,kind){
     d.classList.add('tr-dialog');
     d.dataset.flow=kind;
@@ -11,15 +11,15 @@
   }
   function pick({source,designs,current,local,exporting=false,photos=false,preselect=false}){
     const M=KippuTransfer;
-    const title=exporting?T('Ekspor trip pilihan','Export selected trips'):T('Tambahkan trip','Add trips');
+    const title=exporting?T('Ekspor perjalanan pilihan','Export selected trips'):T('Tambahkan perjalanan','Add trips');
     return KippuRestore.dialog('tr-picker',title,'KIPPU / JSON',({add,action,d})=>{
       init(d,'pick');
       const notes=exporting
-        ?T('Hanya trip terpilih dan gear terkait. Data grup dan preferensi tidak ikut.','Only selected trips and their gear. Group data and preferences are excluded.')
-        :T('Trip dan grup yang sudah ada tetap tersimpan. Trip yang berbeda akan ditambahkan sebagai salinan.','Existing trips and groups are kept. Changed trips are added as copies.');
+        ?T('Hanya perjalanan terpilih dan barang terkait. Data grup dan preferensi tidak ikut.','Only selected trips and their gear. Group data and preferences are excluded.')
+        :T('Perjalanan dan grup yang sudah ada tetap tersimpan. Perjalanan yang berbeda akan ditambahkan sebagai salinan.','Existing trips and groups are kept. Changed trips are added as copies.');
       const intro=add('p',notes);
       const search=add('input','');search.id='tr-search';search.type='search';
-      search.placeholder=T('Cari nama atau kode trip','Search trips by name or code');
+      search.placeholder=T('Cari nama atau kode perjalanan','Search trips by name or code');
       search.setAttribute('aria-label',search.placeholder);
       const bar=add('div','',d,'tr-bar');
       const counter=add('strong','',bar);
@@ -40,7 +40,7 @@
         box.onchange=()=>{box.checked?ids.add(t.id):ids.delete(t.id);refresh()};
         return {box,label,id:t.id,key:(t.name+' '+t.code).toLowerCase()};
       });
-      const none=add('p',T('Trip tidak ditemukan.','No matching trips.'),list);
+      const none=add('p',T('Perjalanan tidak ditemukan.','No matching trips.'),list);
       const footer=add('section','',d,'tr-foot');
       const total=add('div','',footer,'tr-total');total.setAttribute('role','status');
       const summary=add('details','',footer,'tr-summary');
@@ -53,10 +53,10 @@
         none.hidden=!!visible.length;toggle.disabled=!visible.length;
         toggle.textContent=visible.some(r=>!r.box.checked)?T('Pilih semua','Select all'):T('Lepas pilihan','Clear shown');
         counter.textContent=ids.size+T(' dipilih',' selected')+(search.value?' · '+visible.length+T(' terlihat',' shown'):'');
-        submit.textContent=exporting?T('Unduh paket JSON','Download JSON'):T('Tambahkan trip','Add trips');
+        submit.textContent=exporting?T('Unduh paket JSON','Download JSON'):T('Tambahkan perjalanan','Add trips');
         summary.hidden=true;submit.disabled=true;value=null;total.classList.remove('tr-warning');
         if(exporting)intro.textContent=notes;
-        if(!ids.size){total.textContent=T('Pilih setidaknya satu trip.','Select at least one trip.');return}
+        if(!ids.size){total.textContent=T('Pilih setidaknya satu perjalanan.','Select at least one trip.');return}
         try{
           const selected=M.selection(source,designs,ids);
           if(exporting){
@@ -64,7 +64,7 @@
             intro.textContent=notes+' '+T('Paket ini memerlukan '+min+' atau lebih baru.','This package requires '+min+' or later.');
             value={ids:new Set(ids)};
             total.textContent=[selected.gear.length+' gear',selected.designs.length+T(' desain',' designs'),
-              (photos?selected.gear.filter(g=>g.photo).length:0)+T(' foto gear',' gear photos')].join(' · ');
+              (photos?selected.gear.filter(g=>g.photo).length:0)+T(' foto barang',' gear photos')].join(' · ');
             details.textContent=selected.trips.map(t=>t.code+'  '+t.name).join('\n');
           }else{
             const plan=M.plan(current,local,source,designs,ids);
@@ -73,8 +73,8 @@
             const added=normalized.trips.slice(current.trips.length);
             value={state:normalized,restore:plan.restore,count:n};
             submit.textContent=n?T('Tambahkan '+n+' trip','Add '+n+' trips'):T('Semua sudah ada','Already imported');
-            total.textContent=[plan.extra.length+T(' gear baru',' new gear'),plan.reused+T(' dipakai ulang',' reused'),
-              plan.restore.length+T(' desain',' designs'),plan.duplicates.length+T(' trip dilewati',' trips skipped')].join(' · ');
+            total.textContent=[plan.extra.length+T(' barang baru',' new gear'),plan.reused+T(' dipakai ulang',' reused'),
+              plan.restore.length+T(' desain',' designs'),plan.duplicates.length+T(' perjalanan dilewati',' trips skipped')].join(' · ');
             details.textContent=[...added.map(t=>'+ '+t.code+'  '+t.name),...plan.duplicates.map(t=>'= '+t.name+T(' (sudah ada)',' (existing)'))].join('\n');
             if(!n)value=null;
           }
@@ -94,7 +94,7 @@
     return KippuRestore.dialog('tr-design',T('Pulihkan desain stiker','Restore a sticker design'),'STICKER STUDIO',({add,action,d})=>{
       init(d,'design');
       const from=new Map(source.trips.map(t=>[t.id,t]));
-      add('p',T('Pilih desain cadangan dan trip tujuan. Gear, berat dan data grup tetap mengikuti koleksi aktif.','Choose a saved design and destination. Gear, weights and groups stay unchanged.'));
+      add('p',T('Pilih desain cadangan dan perjalanan tujuan. Barang, berat dan data grup tetap mengikuti koleksi aktif.','Choose a saved design and destination. Gear, weights and groups stay unchanged.'));
       function select(label,id,options){
         const wrap=add('label',label,d,'tr-select');
         const s=add('select','',wrap);s.id=id;
@@ -131,12 +131,12 @@
         paintSticker(cv,design,{trip,s,lines,sim,name:trip.name.toUpperCase()},'');
         weight.textContent=(sim?'SIMULASI · ':'')+'Base '+formatWeight(s.base)+' · '+cv.width+' × '+cv.height;
         stats.textContent=name(row.design)+' · '+transfer.design.pins.length+'/'+row.design.pins.length+T(' pin cocok',' pins matched');
-        lost.textContent=missed.length?T('Pin dilewati karena gear tidak ditemukan atau ganda. ','Skipped missing or ambiguous gear. ')+missed.join(', '):'';
+        lost.textContent=missed.length?T('Pin dilewati karena barang tidak ditemukan atau ganda. ','Skipped missing or ambiguous gear. ')+missed.join(', '):'';
         lost.hidden=!missed.length;
-        warn.textContent=empty?T('Tidak ada elemen pin yang dapat ditampilkan. Pilih trip lain.','No visible pin elements. Choose another trip.'):
+        warn.textContent=empty?T('Tidak ada elemen pin yang dapat ditampilkan. Pilih perjalanan lain.','No visible pin elements. Choose another trip.'):
           unchanged?T('Desain ini sudah terpasang.','This design is already applied.'):
           existing?T('Desain tujuan akan diganti. Salinan lama disimpan di Pulihkan cadangan.','The previous design will be kept in local backups.'):
-          T('Desain ditambahkan ke trip tujuan.','The design will be added to this trip.');
+          T('Desain ditambahkan ke perjalanan tujuan.','The design will be added to this trip.');
         submit.disabled=!!(empty||unchanged);
         value={state:current,restore:[transfer]};
       }

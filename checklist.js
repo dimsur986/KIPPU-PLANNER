@@ -3,9 +3,10 @@ const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 
 let expandedLine='';
 function renderChecklist(trip) {
+  const byId=new Map(trip.items.map(i=>[i.id,i]));
   const lines = tripLines(trip, true).filter(l => !catFilter || l.g.category === catFilter);
   document.getElementById('pack-items-list').innerHTML = zoneSummary(trip) + lines.map(({ g, qty, packed }) => {
-    const item = trip.items.find(i => i.id === g.id), off = !!item.ghosted;
+    const item = byId.get(g.id), off = !!item.ghosted;
     const status = !packed && item.collected ? ' • terkumpul' : '';
     const open=expandedLine===trip.id+":"+g.id;
     return `
@@ -15,15 +16,15 @@ function renderChecklist(trip) {
           <div class="ck-one">
             <label><input type="checkbox" ${packed ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="togglePacked('${g.id}')" aria-label="Sudah masuk tas: ${esc(g.name)}"></label>
             <i style="background:${catColor(g.category)}"></i>
-            <div><button type="button" class="ck-name" aria-expanded="${open}">${esc(g.name)}${qty>1?' × '+qty:''}</button><p class="font-mono ck-sub">${esc(g.category.toUpperCase())} • ${formatWeight(g.weight)}/pcs${status}</p></div>
+            <div><button type="button" class="ck-name" aria-expanded="${open}">${esc(g.name)}${qty>1?' × '+qty:''}</button><p class="font-mono ck-sub">${esc(categoryName(g.category).toUpperCase())} • ${formatWeight(g.weight)} per barang${status}</p></div>
             <div class="ck-sum font-mono"><span>${formatWeight(g.weight * qty)}</span>${off ? `<b>−${formatWeight(g.weight * qty)}</b>` : ''}</div>
           </div>
           <div class="ck-two" role="group" aria-label="Atur ${esc(g.name)}">
-            <div class="ck-type" role="group" aria-label="Tipe beban">${TYPES.map((t, n) => `<button type="button" class="ck-${t}" aria-pressed="${t === g.type}" onclick="setType('${g.id}', '${t}')">${['Base', 'Worn', 'Cons'][n]}</button>`).join('')}</div>
+            <div class="ck-type" role="group" aria-label="Tipe beban">${TYPES.map((t, n) => `<button type="button" class="ck-${t}" aria-pressed="${t === g.type}" onclick="setType('${g.id}', '${t}')">${loadName(t)}</button>`).join('')}</div>
             <div class="ck-step font-mono"><button type="button" onclick="changeQty('${g.id}', -1)" aria-label="Kurangi jumlah ${esc(g.name)}">−</button><span aria-live="polite">${qty}</span><button type="button" onclick="changeQty('${g.id}', 1)" aria-label="Tambah jumlah ${esc(g.name)}">+</button></div>
             <button type="button" class="ck-eye" aria-pressed="${off}" aria-label="${off ? 'Aktifkan lagi' : 'Coba tanpa'} ${esc(g.name)}" onclick="ghost('${g.id}')">${EYE_OFF}<span>${off ? 'Aktifkan lagi' : 'Coba tanpa'}</span></button>
             <details class="tk-menu"><summary aria-haspopup="dialog" aria-label="Menu ${esc(g.name)}">⋯</summary>
-              <div class="bg-white">${packControls(trip, g.id)}<button type="button" class="kp-danger" onclick="removeFromTrip('${g.id}')">Keluarkan dari trip</button></div>
+              <div class="bg-white">${packControls(trip,g.id,item)}<button type="button" class="kp-danger" onclick="removeFromTrip('${g.id}')">Keluarkan dari tas</button></div>
             </details>
           </div>
         </div>
@@ -42,14 +43,14 @@ function ghost(id) {
 
 let wasReady = null;
 function packReady(info=packingState(activeTrip())) {
-  const trip=activeTrip(), {ready,full,over,simulated}=info;
+  const trip=activeTrip(), {ready,full,over,simulated,excess}=info;
   const box=document.getElementById('pk-ready'), reason=document.getElementById('pk-reason');
   reason.hidden=!(full && !ready && !simulated);
   if(!reason.hidden)reason.textContent=state.lang==='en'
     ? (over?'Over base target · Details ›':'No base items · Details ›')
-    : (over?'Berat melebihi target · Rincian ›':'Belum ada berat Base · Rincian ›');
+    : (over?formatWeight(excess)+' di atas target · Rincian ›':'Belum ada berat dasar · Rincian ›');
   box.querySelector('strong').textContent=stampText(trip,ready);
-  const shareLabel=state.lang==='en'?'Share manifest':'Bagikan manifest';
+  const shareLabel=state.lang==='en'?'Share manifest':'Bagikan perjalanan';
   const share=box.querySelector('button');
   share.title=shareLabel;
   share.setAttribute('aria-label',box.querySelector('strong').textContent+' · '+shareLabel);
@@ -57,7 +58,7 @@ function packReady(info=packingState(activeTrip())) {
   wasReady = trip ? `${trip.id}:${ready ? 1 : 0}` : null;
   box.hidden = !ready;
   box.classList.toggle('pk-stamp', fresh);
-  if (fresh) navigator.vibrate?.([30, 50, 60]);
+
 }
 
 (() => {
